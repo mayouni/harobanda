@@ -756,6 +756,18 @@ bash experiment/nav_probe.sh
 wsl -d Ubuntu -- bash `
   /mnt/d/GitHub/harobanda/experiment/stranger_walk.sh
 
+# seL4 beside the floor (SEL4-1, doc/SEL4.md): the Microkit
+# kit fetched and verified by digest, its hello example built
+# and booted on QEMU's virt board, judged against its pin;
+# then the same run clean and broken (the pin must convict)
+#   -> zig-out/wsl/sel4_hello.txt, sel4_hello_twice.txt
+wsl -d Ubuntu -- bash `
+  /mnt/d/GitHub/harobanda/experiment/microkit_fetch.sh
+wsl -d Ubuntu -- bash `
+  /mnt/d/GitHub/harobanda/experiment/sel4_hello.sh
+wsl -d Ubuntu -- bash `
+  /mnt/d/GitHub/harobanda/experiment/sel4_hello_twice.sh
+
 # stzr for the image
 cd D:\GitHub\stz
 zig build -j2 -Dtarget=x86_64-linux-musl `
@@ -2217,12 +2229,14 @@ nothing about the init (the MicroRing injection finding, 2026-08-20).
   attempt: behind `HARB_CC=zigcc` the kernel builds with `make CC="zig
   cc"` and the image does NOT boot (it dies in the 16-bit setup code).
   gcc stays; the instrument and its six probes are kept.
-- **seL4 is studied, nothing is built** (`doc/SEL4.md`, 2026-11-13, on the
-  author's word): Linux stays the hosted kernel; seL4 fits UNDER it on the
-  Pi 4 (the board with its proof), the machine as its guest, with the key,
-  the packet filter, the watchdog and the record held outside Linux. Five
-  steps are named there; step 3 reopens "no second kernel" and "No
-  hypervisor in the product", which is the author's to do by name.
+- **seL4 beside the floor: studied, step 1 built, the guard ruled**
+  (`doc/SEL4.md`, SEL4-1, STZ-OS-RULING-20, 2026-11-13): Linux stays the
+  hosted kernel; seL4 may be built and judged UNDER it as a guard (one
+  guest, the machine; the key, filter, watchdog and record outside it),
+  never on a public page or in a shipped image before a board. Read in
+  the kit: the verified kernels are one-core, every Microkit kernel is
+  MCS (its 64-bit Arm proof due Q3 2027), and the kernel is the kit's
+  compiled binary -- build it from pinned source before step 4.
 - **Open seams, none blocking.** ~~A trusted CLOCK~~ -- built as an
   attested one (TIME-1, STZ-OS-RULING-07): the journal still carries no
   timestamp, and a fleet's one time authority signs that an entry existed
@@ -2278,7 +2292,7 @@ nothing about the init (the MicroRing injection finding, 2026-08-20).
   licence was attached to the mirror before the mirror went public.
 - **What is built, and where its story is.** Every seat is written up in
   `experiment/PROTOCOL.md`, newest first, under the tag its doctrine
-  line carries: RADARHERO-1, ESTATE-1, NORING-1, HOME-1 (the site's type, foot, words and motto), AFFIRM-1 (no page lists a lack), SRCMIRROR-1 (the source mirror), LOSS-1 (the loss drill), MENU-2, WORKER-1 (a world per job), ONEHOUR-1 (`harb advisories`), ALGOUT-1, MENU-1, TCPUAF-1 (the kernel pin moved to 6.12.115; the build cache keyed by
+  line carries: SEL4-1, RADARHERO-1, ESTATE-1, NORING-1, HOME-1 (the site's type, foot, words and motto), AFFIRM-1 (no page lists a lack), SRCMIRROR-1 (the source mirror), LOSS-1 (the loss drill), MENU-2, WORKER-1 (a world per job), ONEHOUR-1 (`harb advisories`), ALGOUT-1, MENU-1, TCPUAF-1 (the kernel pin moved to 6.12.115; the build cache keyed by
   the kernel's version too), ROLL-1, MIR-1, TERR-1, NAV-1, FRONT-2, FRONT-1, PORT-1, SAFE-1, TCK-1, TIM-1, PRI-1, TIME-1, OWN-2, OWN-1, WDG-1, FWD-1, SRV-2, PLC-1, DOC-3, CON-1, LRN-3, DOC-2, DOC-1, EGR-3, RET-1, PIN-1, NAME-1, LRN-2, NAM-2, JRN-2, EGR-2, VDCT-1, LRN-1, THR-1, SEE-1, KCACHE-1, SYS-1, PID-1, MNT-1, NS-1,
   HDW-1, FLT-1, NAM-1, JRN-1, IDN-1, EGR-1, GRT-1, BDG-1, HLT-1, SRV-1,
   JDG-1, AB-1, PRJ-1/2, USR-1, RDY-1, NET-1 and OS-1..5. The two

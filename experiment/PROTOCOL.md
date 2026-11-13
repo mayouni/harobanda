@@ -1,3 +1,54 @@
+# SEL4-1 — seL4's kit pinned, built and booted once; the guard ruled
+
+On the author's word (2026-11-13), after he read `doc/SEL4.md`: "Your
+allowed in answering (a) and (b) on my behalf. Now, push, and go (a)".
+
+**What was built.** The Microkit kit 2.4.0 (seL4 17.0.0) is pinned in
+`vendor/PIN.md` by the sha256 GitHub records for the release asset, and
+fetched by `experiment/microkit_fetch.sh` in the shape of `caddy_fetch.sh`
+(refused on any other digest, `HARB_MIRROR` honoured, extracted inside WSL
+into `$HOME/harb-sel4`). `experiment/sel4_hello.sh` copies the kit's hello
+example, builds it for QEMU's aarch64 virt board in `debug` and `release`
+with the aarch64 cross gcc that builds the Pi's Linux (the example's flags
+are `-nostdlib -ffreestanding`, so CC and LD are overridden on make's line
+and nothing in the kit is edited), boots the debug image for 20 s and
+judges its console against `machines/sel4_hello.expected`: ten lines,
+each found inside a console line and in order, from the loader starting to
+the domain's "hello, world". Addresses and region sizes stay in the raw
+boot file, unpinned. `experiment/sel4_hello_twice.sh` runs it clean (exit
+0, 10 of 10) and with the domain made to say "hello, there" (exit 1, 9 of
+10, the missing line named). Nothing was installed: the emulator and the
+cross gcc were here (`experiment/sel4_tools_probe.sh` reads them).
+
+**What it found, read in the kit and not on a page.**
+
+- The release (verified) kernel for the Pi 4 and for the virt board is
+  built for ONE core (`CONFIG_MAX_NUM_NODES 1`, no SMP); the multi-core
+  kernels are separate `smp-*` configurations. The study had left this
+  open; it is closed in `doc/SEL4.md` §6.
+- Every Microkit kernel has `CONFIG_KERNEL_MCS 1`, and MCS on 64-bit Arm
+  is the proof still in progress. The study's verdict said the guard on
+  the Pi 4 "would rest on a proof" without that condition: corrected in
+  §6 and §7 -- a guard that must rest on a completed proof before late
+  2027 is built without the Microkit.
+- The kit carries `sel4.elf` compiled by its publishers; the build took a
+  fifth of a second (37 MiB) because it only linked one program to it. A
+  new step is named before the key keeper: build the kernel from pinned
+  source, as the Linux kernel is.
+- The release image boots silent, as built: its console held only the
+  emulator's own last line. That it reached its domain is not observed.
+
+**The ruling.** (b) was taken on his delegation: `STZ-OS-RULING-20` in
+`doc/PROVENANCE.md` -- a guard kernel under the machine (one guest, the
+machine itself) may be built and judged as a guard; "no second kernel"
+and "No hypervisor in the product" are amended beside their text; nothing
+on a public page, nothing in a shipped image, and the hosted kernel stays
+Linux.
+
+Named seams: the boot is an emulator's; the judged kernel is the debug
+one, not the verified one; the kernel is the kit's compiled binary; one
+domain, no channel; no guest yet (step 3).
+
 # RADARHERO-1 — the hero stays whole in the first screen when the Radar bar shows
 
 On the author's word (2026-11-12): "When the Radar bar is displayed the hero

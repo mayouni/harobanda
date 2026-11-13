@@ -396,6 +396,10 @@ secret; stzn renders the verdicts as the page an auditor reads.
   instrument (`doc/GROUND.md` §7). Density is more worlds on one
   machine; isolation between owners is more machines; the provider's
   virtual machine is the hardware.
+  *Amended 2026-11-13 (`STZ-OS-RULING-20`): this refuses virtual
+  machines as density or tenancy. A guard kernel running ONE guest, the
+  machine itself (`doc/SEL4.md`), adds neither, and may be built and
+  judged as a guard; it is not in any shipped image.*
 - **No orchestrator daemon, no discovery, no pool.** The file is the
   register (NAM-1), and a service that discovered the set would be a
   second source of truth about it.

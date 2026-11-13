@@ -177,11 +177,28 @@ third quarter of 2027; until then it is measured, like TCK-1.
 - **The PC gets the least.** On x86-64 the proof is correctness only,
   and running a guest is outside it. Fit B is a Pi 4 story first —
   which is the board OS-5 already names, and that board is not here.
-- **Several cores are not in the proof.** The roadmap dates the
-  multi-core proof to 2028, so `CORES 2` under a proven kernel waits
-  for it. (How many cores the proven Pi 4 configuration runs today was
-  not read on a page for this study; it is the first thing step 1
-  below reads.)
+- **One core.** Read in the kit (step 1, SEL4-1): the Pi 4's
+  `release` kernel -- the one built with `CONFIG_VERIFICATION_BUILD` --
+  has `CONFIG_MAX_NUM_NODES 1` and no SMP; multi-core kernels ship as
+  separate `smp-*` configurations, outside the proof. The roadmap dates
+  the multi-core proof to 2028, so `CORES 2` under a proven kernel waits
+  for it.
+- **The Microkit's kernel is the real-time (MCS) one.** Read in the
+  same file: every Microkit kernel in the kit has `CONFIG_KERNEL_MCS 1`,
+  and MCS on 64-bit Arm is the proof still in progress (due in the third
+  quarter of 2027, per the roadmap). So on the Pi 4 today, a system built
+  with the Microkit runs a kernel whose completed proofs are those of
+  the configuration next to it. A guard that must rest on a completed
+  proof before then is built on seL4 without the Microkit (its own
+  start-up program, or CAmkES, on the non-MCS configuration). This
+  corrects section 7, which said the guard's sentence "would rest on a
+  proof" on the Pi 4 without this condition.
+- **The kit carries a compiled kernel.** Step 1 built nothing of seL4
+  itself: the kit holds `sel4.elf` compiled by its publishers, and the
+  example's build took a fifth of a second because it linked one small
+  program to it. "Nothing anyone else can withdraw" (`doc/VISION.md`)
+  needs the kernel built here from pinned source, as the Linux kernel is
+  -- a step before any guard leaves the emulator.
 - **The guest stays unproven.** Linux under seL4 has exactly the flaws
   it has today. What changes is what a flaw can reach.
 - **The proof does not cover the boot.** The judged boot keeps its job.
@@ -200,7 +217,9 @@ seL4 is the first kernel studied here that **fits under** the floor
 without replacing it, and it would let Harobanda say of four things —
 the device key, the packet filter, the watchdog and the record — a
 sentence it cannot say today: *no flaw in Linux reaches this.* On the
-Pi 4, that sentence would rest on a proof.
+Pi 4, that sentence rests on a completed proof for a guard built on the
+non-MCS kernel, and, for one built with the Microkit, once the MCS proof
+for 64-bit Arm is complete (section 6).
 
 ## 8. A way to find out, in the order things depend on each other
 
@@ -224,3 +243,19 @@ Each step ends with something judged; none is started by this study.
 
 Steps 1 and 2 touch no ruling. Step 3 is where "no second kernel" and
 "No hypervisor in the product" are reopened or kept, by the author.
+
+*Amended 2026-11-13.* **Step 1 is done (SEL4-1):** the kit pinned by its
+sha256 in `vendor/PIN.md` and fetched by `experiment/microkit_fetch.sh`;
+`experiment/sel4_hello.sh` builds the hello example for the virt board in
+two configurations with the aarch64 gcc already on this desk (0.2 s and
+37 MiB each: a link against the kit's compiled kernel, nothing more) and
+boots the debug one, judged against `machines/sel4_hello.expected` (10
+lines, from the loader to "hello, world"); `experiment/sel4_hello_twice.sh`
+shows the pin passes the boot and convicts one whose domain says
+something else. The release (verified) configuration builds and boots
+silent, as it is built to. **And (b) is ruled** on the author's
+delegation, `STZ-OS-RULING-20` in `doc/PROVENANCE.md`: a guard under the
+machine may be built and judged as a guard; both sentences are amended
+beside their text. Step 1 also added one step to the list, before step 4:
+**build the seL4 kernel from its pinned source**, because the kit's
+kernel is compiled by others.

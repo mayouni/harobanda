@@ -22,3 +22,4 @@ __pycache__/
 # repository is public, so they are never tracked (STZ-OS-RULING-13).
 WHATS-NEXT.md
 .central/
+vendor/microkit/

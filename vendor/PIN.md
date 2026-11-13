@@ -177,6 +177,25 @@ load-bearing.
 Changing the pin means changing the two rows above and the pinned boot
 of the front in the same commit.
 
+## The seL4 Microkit kit, pinned by DIGEST (SEL4-1)
+
+The kit of seL4's Microkit, for step 1 of `doc/SEL4.md` §8: the seL4
+kernel built for each board the kit supports, the Microkit tool that turns
+a system description into an image, and its libraries. Studied, not part of
+any image Harobanda boots. Fetched by `experiment/microkit_fetch.sh`,
+refused unless its sha256 is the one below, extracted inside WSL;
+`vendor/microkit/` keeps the archive and `PIN.txt` (gitignored). The
+`tarball` and `sha256` rows are read by the fetch: their shape is
+load-bearing.
+
+| what | value |
+|---|---|
+| tarball | `microkit-sdk-2.4.0-linux-x86-64.tar.gz` |
+| sha256 | `10bc305713965a01e52b6c7567cea4952b0cc4dde4befa2e6e72b8dce2715f6b` |
+| source of the digest | the asset digest GitHub records for `https://github.com/seL4/microkit/releases/download/2.4.0/microkit-sdk-2.4.0-linux-x86-64.tar.gz`, read from `api.github.com/repos/seL4/microkit/releases/tags/2.4.0` on 2026-11-13; the release is dated 2026-10-30 and is also signed (`.asc` beside it, key `CF62 2A1E 98B6 DDC3 F546 E388 2FD1 D940 9180 3025`, the signer the release names) |
+| version | 2.4.0, the newest release on the day of the pin, carrying seL4 17.0.0 |
+| licence | the seL4 kernel inside it is GPL-2.0; the Microkit tool and libraries BSD-2-Clause (`sel4.systems/Legal/license.html`); not committed here and not redistributed |
+
 ## What is NOT pinned: availability
 
 A digest makes a tarball's CONTENT sovereign, not its EXISTENCE. Both

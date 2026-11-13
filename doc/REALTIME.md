@@ -242,6 +242,11 @@ that carries the solution's worlds, the fleet that names the wire.
   no second kernel. A reservation is a budget, declared by the solution
   and held by the kernel; a schedule is a declaration, judged by the
   court. The refusal of 2026-09-12 stands.
+  *Amended 2026-11-13 (`STZ-OS-RULING-20`): "no second kernel" refuses
+  a kernel whose interface applications program against. A guard kernel
+  UNDER the machine -- seL4, the machine its one guest, holding the
+  floor's own key, filter, watchdog and record (`doc/SEL4.md`) -- gives
+  a solution no new interface, and may be built and judged as a guard.*
 - **No interpreter in the loop.** At kHz, MicroRing's own measurement
   of its seam (`performance.md`: `Get(:pin)` 3.6 µs, `Set` 6.2 µs,
   `Toggle` 19.8 µs on the desktop runtime) puts one pin operation at a

@@ -1,0 +1,14 @@
+# sel4_hello.expected -- the lines of seL4's first boot on this desk that do not depend on the run (SEL4-1).
+# Judged by experiment/sel4_hello.sh against the debug boot of the Microkit kit's hello example on QEMU's
+# aarch64 virt board: each line must appear, in this order, inside a line of the console. Addresses,
+# region sizes and the emulator's last line are left in zig-out/wsl/sel4_hello.boot.txt and not pinned.
+LDR|INFO: loader for seL4 starting
+seL4 configured as hypervisor
+LDR|INFO|CPU0: active CPUs to start: 0x00000001
+LDR|INFO|CPU0: jumping to kernel
+Bootstrapping kernel
+Booting all finished, dropped to user space
+INFO  [sel4_capdl_initializer::initialize] Starting CapDL initializer
+INFO  [sel4_capdl_initializer::initialize] Starting threads
+MON|INFO: Microkit Monitor started!
+hello, world

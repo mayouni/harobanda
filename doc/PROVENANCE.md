@@ -77,6 +77,40 @@ ruling can be one-meaning-per-word:
   Two names for one thing, recorded here so that they never coexist
   silently; the desk's rename is his to order.
 
+## The ruling of 2026-11-13 (taken on the author's behalf, at his word)
+
+He read `doc/SEL4.md` and answered in one line: *"Your allowed in
+answering (a) and (b) on my behalf. Now, push, and go (a)"*. (a) was step
+1 of its section 8, one download of the Microkit kit and a first emulated
+boot; it is done (SEL4-1). (b) is ruled here.
+
+**STZ-OS-RULING-20 -- a guard kernel under the machine may be built and
+judged; it is studied as a guard, never as a product, until a board has
+shown it.** The question was whether step 3 of `doc/SEL4.md` -- the
+Harobanda machine booted as the one guest of seL4 -- may reopen two
+sentences: "no second kernel" (`doc/REALTIME.md` §5) and "No hypervisor in
+the product" (`doc/CLOUD.md` §6). Ruled yes, narrowly, because neither
+sentence was written against this:
+
+- "no second kernel" refuses an RTOS beside Linux whose interface
+  applications would program against (thread APIs, priorities a solution
+  sets). A guard kernel under Linux gives a solution no new interface:
+  its worlds are declared as before, and what moves out of Linux is the
+  floor's own -- the device key, the packet filter, the watchdog, the
+  record. That refusal stands for applications.
+- "No hypervisor in the product" refuses virtual machines as the unit of
+  density or of tenancy (more worlds on one machine, more owners on one
+  box). A guard runs ONE guest, the machine itself, and adds no density
+  and no tenant. That refusal stands for both.
+
+Both sentences are amended beside their text, never rewritten. What this
+ruling does NOT give: a public page claiming seL4 or a proof (nothing on
+a page until a board has booted it and the author has read it); a guard
+in any shipped image (a product decision, after OS-5); or a change to the
+hosted kernel, which stays Linux (`doc/VISION.md`: "a kernel is written
+where no Linux fits, and nowhere else"). Steps 2 to 5 of `doc/SEL4.md`
+may now be taken in their order, each judged like any seat here.
+
 ## The rulings of 2026-10-18 (the author's own words)
 
 Asked two things after the first blog post (*Data centers at war*) and
