@@ -275,10 +275,11 @@ An update, concretely — two copies of the system, and a trial:
   <img src="site/harobanda-diagram-5.png" width="820" alt="Two slots, a trial, and a timer that is not software. Slot A runs; the update is written to slot B, not yet trusted; slot B boots with the watchdog armed. If its boot matches what the file declared, it is committed and the watchdog keeps being fed. If not, the feed stops and the board boots slot A again.">
 </p>
 
-The emulator proves the trial and the rollback today. On a real board the
-last word belongs to the watchdog, a timer in the hardware that restarts the
-board unless the system keeps resetting it; the Raspberry Pi's is the next
-step (see [What is real today](#what-is-real-today)).
+The emulator runs both outcomes of a trial today: a boot that matches its
+file commits slot B, and a trial held back leaves the card booting slot A,
+each read back from the card itself. On a real board the last word belongs
+to the watchdog, a timer in the hardware that restarts the board unless the
+system keeps resetting it (see [What is real today](#what-is-real-today)).
 
 **Who it is for.** Whoever answers for a whole solution, not only its code.
 The programmer, whose machine is its own configuration and its own

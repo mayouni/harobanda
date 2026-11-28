@@ -1,3 +1,91 @@
+# B2-1 — the kernel pin moved to 6.12.119, and a record's two descriptions read as the kernel writes them
+
+Ruled by the Principal on 2026-11-17 and carried by stzlib-security
+(HAROBANDA-B2-REACHES-01, HAROBANDA-B2-RANGES-01): move the kernel pin to
+6.12.117 or later, rebuild, read the records again; and examine why harb
+answered "its release ranges disagree" for ten records, keeping cannot-tell a
+failing verdict. Taken on 2026-11-28, on the author's "go".
+
+**The records, brought again.** The feed's folder of 2026-11-15 (51 records)
+was not on this machine any more. `experiment/b2_records_fetch.sh` brings the
+sixteen the ruling named, by id, from the kernel's numbering authority
+(git.kernel.org, security/vulns.git), into a fresh `zig-out/b2-records`, each
+with its size and sha256. Read by the harb of 2026-11-13 on 6.12.115, they gave
+exactly the security desk's reading: 6 reach, 10 cannot be told.
+
+**Why ten could not be told.** The kernel's authority writes every record as
+two descriptions of one fix: one in git commits (with release ranges for the
+stable branches it was backported to), and one in releases (a mainline range
+and one fixed release per branch). harb read both as statements about the
+release, and they are not:
+
+- Eight records (98449, 98682-98685, 98996, 99021, 99270): no range of either
+  description holds 6.12.115. The git description's `defaultStatus`
+  ("unaffected") is about COMMITS outside its ranges; it became comparable --
+  and so was read -- because it also carries release ranges for older
+  branches (4.9, 6.6), a shape the fixtures never had. Set against the release
+  description's default ("affected"), it made a disagreement out of a filler.
+- Two records (98920, 99086): a range ON the 6.12 branch says affected (a
+  stable backport brought the flaw at 6.12.114, or carried it from 6.12.75, and
+  6.12.117 took it out), while the release description's mainline range ("0" up
+  to "7.2") says unaffected -- written for mainline, before any stable release
+  took the flaw.
+
+**The reading now** (`src/advisories.zig`, `elementWord`): an element written
+in git commits gives no default for a release, only its release ranges that
+hold it; the entries that hold the release on its own branch speak first
+(an entry whose first release and bound share the release's first two numbers,
+and "4.9.39 up to 4.10" -- the authority's way of writing a stable branch to its
+end -- counts as the 4.9 branch); then any entry that holds it; then the
+defaults of the elements written in releases. Two that disagree at the same
+level are still cannot-tell, and still exit 1. Tests: both real shapes, trimmed
+from 98996 and 98920, at 6.12.115 (reaches), at 6.12.119 (fixed), before the
+backport (fixed), on a branch nobody wrote (the default, affected) and inside the
+git element's own release range (affected); a wide range against a branch fix
+(fixed, and affected before it); and two entries on the branch that disagree
+(cannot-tell). The old fixture CVE-0000-0012 asserted that a wide range against
+a branch fix was a disagreement; it now asserts the branch's word, and the
+disagreement it guarded is kept by two entries that are both on the branch.
+
+**What it changed, read on 6.12.115 with the new reader**: 9 reach (the six,
+and 98920 through `include/linux/mempool.h`, 98996 through `fs/pnode.c`, 99270
+through `net/ipv4/inet_connection_sock.c`), 7 not built into the machine, 0
+cannot be told. Three flaws had been reaching `qemu_egress` under a verdict that
+did not say so.
+
+**The pin.** `linux-6.12.119`, the newest 6.12 longterm release in kernel.org's
+`sha256sums.asc` on 2026-11-28 (sha256 `143b2879...0333`, 149,117,636 bytes,
+fetched and verified by `os2_kernel_fetch.sh`). `qemu_egress` rebuilt on it
+(a cache MISS, `x86_64-6.12.119-04bf90e9a773`, 283 s) and judged against its
+pin, 20 lines; the sixteen records on it: 0 reach, 16 fixed, exit 0.
+
+**Time to safe**, the number the ruling asks for: thirteen days from the records
+(2026-11-15) and eleven from the ruling (2026-11-17) to the pin, on this desk,
+whose session was not running between 2026-11-13 and 2026-11-28.
+
+**Every pinned boot on the new kernel**: `experiment/regress.sh`, 24 ran, 0
+failed, in 144 minutes -- fourteen machines and ten scenes, each against its
+pin, none re-pinned. The one pin that names the release is the advisories
+scene's, and it was re-pinned by a rule and not by its transcript: every
+`6.12.115` became `6.12.119`, the result compared byte for byte with the
+scene's new output (the same), every verdict and every count of compiled files
+unchanged. The probe's three mutants of the old reading (m5, m8, m9) named
+text that no longer exists and said so ("the probe is stale"); they were put
+on the new rules -- a disagreement merged away, a git element's default read
+again, the branch's word not taken first -- and m12 added for "4.9.39 up to
+4.10"; 12 mutants, each convicted by the test named for it.
+
+**The mirror for the new pin** is staged: `experiment/mirror_make.sh` checked
+every file against `vendor/PIN.md` and staged `linux-6.12.119.tar.xz` with the
+rest in `zig-out/mirror-release`. Its restore with no network (`mirror_restore.sh
+--from`) is the next act on this desk, and its release, a new tag on GitHub, is
+the author's.
+
+Named seams: the sixteen records are the ruling's, not the feed's 51; the
+reading follows the shape the authority writes today and is not a reading of
+every CVE format; and the source mirror still holds 6.12.115 until a new mirror
+release is made, which is an outward act and waits on the author.
+
 # SEL4-1 — seL4's kit pinned, built and booted once; the guard ruled
 
 On the author's word (2026-11-13), after he read `doc/SEL4.md`: "Your

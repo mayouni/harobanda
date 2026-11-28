@@ -150,31 +150,85 @@ fn statusWord(s: []const u8) ?Status {
     return null;
 }
 
-/// What one `affected` element of a record says of release `v`: the status of the entries that hold it, or
-/// its `defaultStatus` when none does.
-fn elementStatus(v: Release, el: std.json.ObjectMap) Status {
-    const versions = el.get("versions") orelse return .incomparable;
-    if (versions != .array) return .incomparable;
-    var comparable = false;
-    var found: ?Status = null;
+/// Whether two releases are on one branch: the same first two numbers ("6.12.114" and "6.12.117").
+fn sameBranch(a: Release, b: Release) bool {
+    return a.len >= 2 and b.len >= 2 and a.nums[0] == b.nums[0] and a.nums[1] == b.nums[1];
+}
+
+/// Whether an entry lies wholly on release `v`'s own branch: its first release and its bound both share
+/// `v`'s first two numbers -- "6.12.114" up to "6.12.117", or "6.12.117" up to "6.12.*". Such an entry is
+/// the authority's word about that branch, where a range like "0" up to "7.2" is its word about mainline,
+/// written before any stable release took the fix or the flaw (B2-RANGES-1).
+fn entryOnBranch(v: Release, e: std.json.ObjectMap) bool {
+    const from_v = e.get("version") orelse return false;
+    if (from_v != .string) return false;
+    const from = Release.parse(from_v.string) orelse return false;
+    if (!sameBranch(v, from)) return false;
+    const below = e.get("lessThan") != null;
+    const bound_v = e.get("lessThan") orelse e.get("lessThanOrEqual") orelse return true; // one release, exactly
+    if (bound_v != .string) return false;
+    var bound = bound_v.string;
+    if (std.mem.endsWith(u8, bound, ".*")) bound = bound[0 .. bound.len - 2];
+    const top = Release.parse(bound) orelse return false;
+    if (sameBranch(v, top)) return true;
+    // "4.9.39" up to (not including) "4.10" is the 4.9 branch to its end: the authority writes a stable
+    // branch's range so, and the bound is the next branch's first release, nothing of it included
+    if (!below or top.rc != null or top.len < 2) return false;
+    for (top.nums[2..top.len]) |n| if (n != 0) return false;
+    return top.nums[0] == v.nums[0] and top.nums[1] == v.nums[1] + 1;
+}
+
+/// Whether an element is written in git commits: the kernel's authority writes one such element per record,
+/// and its `defaultStatus` is about COMMITS outside its ranges, never about a release (B2-RANGES-1). Its
+/// release ranges, when it has some, still count when they hold the release.
+fn isGitElement(el: std.json.ObjectMap) bool {
+    const versions = el.get("versions") orelse return false;
+    if (versions != .array) return false;
+    for (versions.array.items) |item| {
+        if (item != .object) continue;
+        const t = item.object.get("versionType") orelse continue;
+        if (t == .string and std.mem.eql(u8, t.string, "git")) return true;
+    }
+    return false;
+}
+
+/// What one `affected` element of a record says of release `v`, in three parts: the status of the entries
+/// that hold it on its own branch, the status of all the entries that hold it, and what the element says
+/// when no entry holds it (its `defaultStatus`, or nothing for a git element).
+const ElementWord = struct {
+    branch: ?Status = null,
+    any: ?Status = null,
+    default: ?Status = null,
+    comparable: bool = false,
+};
+
+fn merge(have: ?Status, st: Status) Status {
+    if (have) |h| return if (h == st) h else .disagree;
+    return st;
+}
+
+fn elementWord(v: Release, el: std.json.ObjectMap) ElementWord {
+    var w = ElementWord{};
+    const versions = el.get("versions") orelse return w;
+    if (versions != .array) return w;
     for (versions.array.items) |item| {
         if (item != .object) continue;
         const holds = entryHolds(v, item.object) orelse continue;
-        comparable = true;
+        w.comparable = true;
         if (!holds) continue;
-        const st_v = item.object.get("status") orelse return .incomparable;
-        if (st_v != .string) return .incomparable;
-        const st = statusWord(st_v.string) orelse return .incomparable;
-        if (found) |f| {
-            if (f != st) return .disagree;
-        }
-        found = st;
+        const st_v = item.object.get("status") orelse return .{ .any = .incomparable, .comparable = true };
+        if (st_v != .string) return .{ .any = .incomparable, .comparable = true };
+        const st = statusWord(st_v.string) orelse return .{ .any = .incomparable, .comparable = true };
+        w.any = merge(w.any, st);
+        if (entryOnBranch(v, item.object)) w.branch = merge(w.branch, st);
     }
-    if (!comparable) return .incomparable;
-    if (found) |f| return f;
-    const d = el.get("defaultStatus") orelse return .unknown;
-    if (d != .string) return .incomparable;
-    return statusWord(d.string) orelse .incomparable;
+    if (!w.comparable or isGitElement(el)) return w;
+    const d = el.get("defaultStatus") orelse {
+        w.default = .unknown;
+        return w;
+    };
+    w.default = if (d == .string) (statusWord(d.string) orelse .incomparable) else .incomparable;
+    return w;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -330,11 +384,12 @@ pub fn judge(arena: std.mem.Allocator, text: []const u8, rel: Release, src: *con
 
     var named: std.ArrayList([]const u8) = .{};
     var any_linux = false;
-    var any_affected = false;
-    var any_unaffected = false;
-    var any_incomparable = false;
-    var any_unknown = false;
-    var any_disagree = false;
+    // the record's word on the release, in the order it is taken: the entries on the release's own branch;
+    // else every entry that holds the release; else the defaults of the elements written in releases
+    var on_branch: ?Status = null;
+    var holding: ?Status = null;
+    var by_default: ?Status = null;
+    var any_comparable = false;
     for (affected.array.items) |el| {
         if (el != .object or !isLinux(el.object)) continue;
         any_linux = true;
@@ -344,32 +399,44 @@ pub fn judge(arena: std.mem.Allocator, text: []const u8, rel: Release, src: *con
                 if (std.mem.eql(u8, have, f.string)) break;
             } else try named.append(arena, f.string);
         };
-        switch (elementStatus(rel, el.object)) {
-            .affected => any_affected = true,
-            .unaffected => any_unaffected = true,
-            .unknown => any_unknown = true,
-            .incomparable => any_incomparable = true,
-            .disagree => any_disagree = true,
-        }
+        const w = elementWord(rel, el.object);
+        any_comparable = any_comparable or w.comparable;
+        if (w.branch) |s| on_branch = merge(on_branch, s);
+        if (w.any) |s| holding = merge(holding, s);
+        if (w.default) |s| by_default = merge(by_default, s);
     }
     if (!any_linux) return .{ .id = id, .verdict = .not_kernel };
     std.mem.sort([]const u8, named.items, {}, lessThan);
     var built: std.ArrayList([]const u8) = .{};
     for (named.items) |f| if (src.files.contains(f)) try built.append(arena, f);
     var a = Answer{ .id = id, .verdict = .cannot_tell, .named = named.items, .built = built.items };
-    // an element that cannot be compared (git commits only) says nothing either way; the ones that can are
-    // the record's word, and two of them that disagree are not resolved here
-    if (any_disagree or (any_affected and any_unaffected)) {
-        a.why = "its release ranges disagree";
+    // An element in git commits only says nothing of a release, and its default is about commits. Of the
+    // rest, the entries on the release's own branch speak first (a stable release that took a fix, or a
+    // backport that brought the flaw, is written there), then any entry that holds the release, then the
+    // defaults of the elements written in releases. Two that disagree AT THE SAME LEVEL are not resolved
+    // here, and cannot-tell fails the run (HAROBANDA-B2-RANGES-01).
+    const word = on_branch orelse holding orelse by_default orelse {
+        a.why = if (!any_comparable) "it gives no release range a release number can be compared with" else "it says nothing of this release";
         return a;
-    }
-    if (any_unaffected) {
-        a.verdict = .fixed;
-        return a;
-    }
-    if (!any_affected) {
-        a.why = if (any_unknown) "it says this release's status is unknown" else if (any_incomparable) "it gives no release range a release number can be compared with" else "it says nothing of this release";
-        return a;
+    };
+    switch (word) {
+        .disagree => {
+            a.why = "its release ranges disagree";
+            return a;
+        },
+        .unaffected => {
+            a.verdict = .fixed;
+            return a;
+        },
+        .unknown => {
+            a.why = "it says this release's status is unknown";
+            return a;
+        },
+        .incomparable => {
+            a.why = "it gives no release range a release number can be compared with";
+            return a;
+        },
+        .affected => {},
     }
     if (named.items.len == 0) {
         a.why = "it names no file";
@@ -593,6 +660,58 @@ test "an advisory whose fix is in the pinned release is fixed, whatever it names
     try tst.expectEqual(Verdict.cannot_tell, (try judge(arena, span, Release.parse("6.7.3").?, &src)).verdict); // affected, no file named
 }
 
+test "the two shapes of the records of 2026-11-15 are read as the kernel's authority writes them (B2-RANGES-1)" {
+    var arena_state = std.heap.ArenaAllocator.init(tst.allocator);
+    defer arena_state.deinit();
+    const arena = arena_state.allocator();
+    const src = try testSources(arena, &.{ "fs/pnode.c", "include/linux/mempool.h" });
+    // CVE-2026-98996, trimmed: a git element that also carries release ranges for OTHER branches, so it is
+    // comparable and its default ("unaffected", about commits) used to stand against the release element's
+    // default ("affected") -- cannot-tell. The flaw came in 4.13 and the 6.12 branch has the fix from 6.12.117.
+    const pnode =
+        \\{"cveMetadata":{"cveId":"CVE-2026-98996"},"containers":{"cna":{"affected":[
+        \\ {"vendor":"Linux","product":"Linux","defaultStatus":"unaffected","programFiles":["fs/pnode.c"],"versions":[
+        \\  {"version":"99b19d16471e9c3faa85cad38abc9cbbe04c6d55","lessThan":"97c9ca40b67eafbe61a253e28cd51dddb7c6bec4","status":"affected","versionType":"git"},
+        \\  {"version":"4.9.39","lessThan":"4.10","status":"affected","versionType":"semver"},
+        \\  {"version":"4.12.3","lessThan":"4.13","status":"affected","versionType":"semver"}]},
+        \\ {"vendor":"Linux","product":"Linux","defaultStatus":"affected","programFiles":["fs/pnode.c"],"versions":[
+        \\  {"version":"4.13","status":"affected"},{"version":"0","lessThan":"4.13","status":"unaffected","versionType":"semver"},
+        \\  {"version":"6.12.117","lessThanOrEqual":"6.12.*","status":"unaffected","versionType":"semver"},
+        \\  {"version":"7.3","lessThanOrEqual":"*","status":"unaffected","versionType":"original_commit_for_fix"}]}]}}}
+    ;
+    try tst.expectEqual(Verdict.reaches, (try judge(arena, pnode, Release.parse("6.12.115").?, &src)).verdict);
+    try tst.expectEqual(Verdict.fixed, (try judge(arena, pnode, Release.parse("6.12.119").?, &src)).verdict);
+    // a release on a branch nobody wrote: the release element's default decides, and it is affected
+    try tst.expectEqual(Verdict.reaches, (try judge(arena, pnode, Release.parse("6.6.50").?, &src)).verdict);
+    // a release the GIT element's own release range holds, on that range's branch: affected
+    try tst.expectEqual(Verdict.reaches, (try judge(arena, pnode, Release.parse("4.9.40").?, &src)).verdict);
+    // CVE-2026-98920, trimmed: a stable backport brought the flaw into 6.12 at 6.12.114 and 6.12.117 took it
+    // out; the release element's mainline word ("0" up to "7.2": unaffected) also holds 6.12.115. The range on
+    // the release's own branch is the authority's word about it.
+    const netfs =
+        \\{"cveMetadata":{"cveId":"CVE-2026-98920"},"containers":{"cna":{"affected":[
+        \\ {"vendor":"Linux","product":"Linux","defaultStatus":"unaffected","programFiles":["include/linux/mempool.h"],"versions":[
+        \\  {"version":"b343252d6f536203dd0660f676190dcbf6d2ecdc","lessThan":"6ba3d758cd40888908f96d68d69322dad65a871e","status":"affected","versionType":"git"},
+        \\  {"version":"6.12.114","lessThan":"6.12.117","status":"affected","versionType":"semver"},
+        \\  {"version":"7.1.8","lessThan":"7.2","status":"affected","versionType":"semver"}]},
+        \\ {"vendor":"Linux","product":"Linux","defaultStatus":"affected","programFiles":["include/linux/mempool.h"],"versions":[
+        \\  {"version":"7.2","status":"affected"},{"version":"0","lessThan":"7.2","status":"unaffected","versionType":"semver"},
+        \\  {"version":"6.12.117","lessThanOrEqual":"6.12.*","status":"unaffected","versionType":"semver"},
+        \\  {"version":"7.3","lessThanOrEqual":"*","status":"unaffected","versionType":"original_commit_for_fix"}]}]}}}
+    ;
+    try tst.expectEqual(Verdict.reaches, (try judge(arena, netfs, Release.parse("6.12.115").?, &src)).verdict);
+    try tst.expectEqual(Verdict.fixed, (try judge(arena, netfs, Release.parse("6.12.113").?, &src)).verdict); // before the backport
+    try tst.expectEqual(Verdict.fixed, (try judge(arena, netfs, Release.parse("6.12.119").?, &src)).verdict);
+    // a wide range against a fix on the release's own branch: the branch's word, fixed
+    const wide =
+        \\{"cveMetadata":{"cveId":"CVE-0000-0014"},"containers":{"cna":{"affected":[{"vendor":"Linux","product":"Linux","defaultStatus":"affected",
+        \\ "programFiles":["fs/pnode.c"],"versions":[{"version":"6.0","lessThan":"6.13","status":"affected","versionType":"semver"},
+        \\ {"version":"6.12.100","lessThanOrEqual":"6.12.*","status":"unaffected","versionType":"semver"}]}]}}}
+    ;
+    try tst.expectEqual(Verdict.fixed, (try judge(arena, wide, Release.parse("6.12.115").?, &src)).verdict);
+    try tst.expectEqual(Verdict.reaches, (try judge(arena, wide, Release.parse("6.12.99").?, &src)).verdict);
+}
+
 test "a record that cannot answer says so, and is never silence (ONEHOUR-1)" {
     var arena_state = std.heap.ArenaAllocator.init(tst.allocator);
     defer arena_state.deinit();
@@ -621,10 +740,10 @@ test "a record that cannot answer says so, and is never silence (ONEHOUR-1)" {
     const sp = try judge(arena, split, rel, &src);
     try tst.expectEqual(Verdict.cannot_tell, sp.verdict);
     try tst.expectEqualStrings("its release ranges disagree", sp.why);
-    // two entries of ONE element that both hold the release and disagree
+    // two entries ON THE RELEASE'S OWN BRANCH that both hold it and disagree: not resolved (B2-RANGES-1)
     const within =
         \\{"cveMetadata":{"cveId":"CVE-0000-0012"},"containers":{"cna":{"affected":[{"vendor":"Linux","product":"Linux","defaultStatus":"affected",
-        \\ "programFiles":["net/ipv4/tcp.c"],"versions":[{"version":"6.0","lessThan":"6.13","status":"affected","versionType":"semver"},
+        \\ "programFiles":["net/ipv4/tcp.c"],"versions":[{"version":"6.12.110","lessThan":"6.12.120","status":"affected","versionType":"semver"},
         \\ {"version":"6.12.100","lessThanOrEqual":"6.12.*","status":"unaffected","versionType":"semver"}]}]}}}
     ;
     const wi = try judge(arena, within, rel, &src);

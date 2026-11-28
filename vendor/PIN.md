@@ -24,9 +24,9 @@ version and a tarball that is not the pinned one, each refused).
 
 | what | value |
 |---|---|
-| tarball | `linux-6.12.115.tar.xz` |
-| sha256 | `0ec90fe4b20422b1b664b77e6d2dde22b40bd41e7eb2cad8ac8739a4749cb1bb` |
-| source of the digest | `https://cdn.kernel.org/pub/linux/kernel/v6.x/sha256sums.asc`, fetched 2026-11-05 |
+| tarball | `linux-6.12.119.tar.xz` |
+| sha256 | `143b287965acb9e270095b95894e59e2eba306d7e1f6b260d4ba74fca70c0333` |
+| source of the digest | `https://cdn.kernel.org/pub/linux/kernel/v6.x/sha256sums.asc`, read 2026-11-28 |
 | licence | GPL-2.0 (the kernel's own `COPYING`); the image ships the kernel unmodified, built from this source |
 | config | `tinyconfig` + the fragment `harb image` derives per machine (`kernel.fragment`); no modules |
 | compiler | gcc from WSL Ubuntu for the first boot; `make CC="zig cc"` is the stated destination and untested |
@@ -63,6 +63,24 @@ by a program. What is still a person's act is BRINGING the records:
 nothing on this desk fetches them, on a schedule or otherwise, so
 "who watches" is whoever runs the verb over the records they brought,
 and "how fast" is how often they do.
+
+*Amended 2026-11-28 (B2-1, HAROBANDA-B2-REACHES-01).* The pin moved
+from `linux-6.12.115` (sha256 `0ec90fe4...b1bb`) to `linux-6.12.119`, the
+newest 6.12 longterm release in kernel.org's `sha256sums.asc` that day.
+The move was ruled by the Principal on 2026-11-17 ("6.12.117 or later"),
+on stzlib-security's reading of the kernel's own records: six reached
+`qemu_egress` on 6.12.115, and every one names 6.12.117 as its fixed 6.12
+release. Read again here, on the 16 records brought by
+`experiment/b2_records_fetch.sh` (the feed's folder of 2026-11-15 was not
+on this machine any more): 6.12.115 had 6 reach and 10 that harb could
+not tell, and with the reading corrected the same day (B2-RANGES-1 in
+`src/advisories.zig`) 9 reach and 7 are not built into it. The move took
+eleven days from the ruling and thirteen from the records -- the time to
+safe this desk owes Central, written down so it can be argued with. Every
+pinned boot was re-run on 6.12.119 in the same commit (24 of 24 matched).
+The published source mirror, `vendor-mirror-2026-11-08`, still holds
+6.12.115: the mirror for this pin is staged by `mirror_make.sh` and its
+release is the author's act.
 
 Changing the pin means changing this file, `os2_kernel_fetch.sh`'s
 version pattern, and the first boot transcript in the same commit.
