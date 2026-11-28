@@ -77,9 +77,11 @@ again, the branch's word not taken first -- and m12 added for "4.9.39 up to
 
 **The mirror for the new pin** is staged: `experiment/mirror_make.sh` checked
 every file against `vendor/PIN.md` and staged `linux-6.12.119.tar.xz` with the
-rest in `zig-out/mirror-release`. Its restore with no network (`mirror_restore.sh
---from`) is the next act on this desk, and its release, a new tag on GitHub, is
-the author's.
+rest in `zig-out/mirror-release`, and `mirror_restore.sh --from` restored it
+into an empty folder and, in a namespace with only loopback, built harb, the
+6.12.119 kernel and RingServ from it alone; `qemu_egress` matched its pin (20
+lines), exit 0, in 8 minutes. Its release, a new tag on GitHub, is the
+author's.
 
 Named seams: the sixteen records are the ruling's, not the feed's 51; the
 reading follows the shape the authority writes today and is not a reading of
