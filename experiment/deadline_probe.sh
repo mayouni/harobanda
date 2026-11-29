@@ -1,5 +1,5 @@
 #!/bin/bash
-# deadline_probe.sh -- the reservation's boot, probed (TIM-1): the pin must match, and four things the seat
+# deadline_probe.sh -- the reservation's boot, probed (TIM-1): the pin must match, and five things the seat
 # refuses must each be refused for the reason the seat names.
 #
 # machines/qemu_deadline.machine is the only judge of what PID 1 DOES with a reservation: the partition it makes
@@ -20,12 +20,16 @@
 #   m3  the core is given and the partition is not (cpuset.cpus written,        the kernel's own rule: a deadline task may
 #       cpuset.cpus.partition not, and the read-back fooled)                   not have fewer cpus than its domain, EPERM
 #                                                                               -- NoPrivilege, NOT STARTED
+#   m4  on qemu_cores (two reserved cores), each core is made an `isolated`     the kernel's own rule again: a world pinned
+#       partition and not a `root` one: both fall in the kernel's ONE default   to one of the two has fewer cpus than its
+#       domain (TWO-CORES-1; its production boot is judged against its pin     domain, EPERM -- `left` NoPrivilege,
+#       first)                                                                  NOT STARTED
 #
 # Each mutant must differ from the source, compile, and FAIL the boot's judge on the named line -- never merely fail.
 #
-#   wsl -d Ubuntu -- bash /mnt/d/GitHub/harobanda/experiment/deadline_probe.sh [h1 m1 m2 m3]
+#   wsl -d Ubuntu -- bash /mnt/d/GitHub/harobanda/experiment/deadline_probe.sh [h1 m1 m2 m3 m4]
 #
-# With no argument it runs the production boot and all four, about six boots and three builds (m1 waits out the
+# With no argument it runs the production boot and all five, about eight boots and five builds (m1 waits out the
 # image script's 180 s: its one started world stays, and nothing ends the machine); with names it runs the
 # production boot and those, and PRINTS the ones it skipped. One heavy job at a time: it builds and boots on this
 # machine. It uses $HOME/harb-deadline-probe and the kernel cache under $HOME, never this repository's zig-out.
@@ -38,7 +42,7 @@ R=$PWD
 S=$HOME/harb-deadline-probe
 Z=$HOME/harb-zig/zig-x86_64-linux-0.15.2/zig
 LOG=$R/zig-out/wsl/deadline_probe.txt
-ALL="h1 m1 m2 m3"
+ALL="h1 m1 m2 m3 m4"
 WANT=${*:-$ALL}
 for w in $WANT; do case " $ALL " in *" $w "*) ;; *) echo "usage: deadline_probe.sh [$ALL]"; exit 2 ;; esac; done
 mkdir -p "$R/zig-out/wsl"
@@ -55,8 +59,9 @@ rm -f "$LOG"
   [ -f machines/qemu_deadline.expected ] || { echo "no pin for qemu_deadline: nothing to probe against"; exit 1; }
   grep -q 'fn partitionOf' src/init.zig || { echo "src/init.zig has no partitionOf: nothing to probe"; exit 1; }
   verdict=0
-  OUT=zig-out/image/qemu_deadline
-  IMG=zig-out/wsl/image_qemu_deadline.txt
+  MACH=qemu_deadline
+  OUT=zig-out/image/$MACH
+  IMG=zig-out/wsl/image_$MACH.txt
 
   build() { # the machine the boot runs: the one binary, cross-built for Linux, in the copy
     local t0=$SECONDS
@@ -68,7 +73,7 @@ rm -f "$LOG"
   boot() { # the copy's own image script: leaves its verdict in RC and its log in $IMG
     local t0=$SECONDS
     rm -f "$IMG"
-    bash experiment/os2_image.sh qemu_deadline > "$S/boot.out" 2>&1
+    bash experiment/os2_image.sh "$MACH" > "$S/boot.out" 2>&1
     RC=$?
     echo "    the boot ran $((SECONDS - t0)) s, exit $RC: $(grep -m1 '^JUDGED' "$IMG" 2>/dev/null | cut -c1-110)"
   }
@@ -102,17 +107,19 @@ rm -f "$LOG"
 
   # one thing put wrong in the source: $1 = label, $2 = the file, $3 = the sed program, $4 = the line the boot's
   # transcript must carry, $5 = a description. The copy's machine file may be changed too ($6 = a sed program for
-  # machines/qemu_deadline.machine, or empty). The mutant must differ, compile, FAIL the judge, and carry $4.
+  # the machine's file, or empty; $7 = the machine, qemu_deadline when absent). The mutant must differ, compile,
+  # FAIL the judge, and carry $4.
   mutant() {
     local label=$1 file=$2 prog=$3 line=$4 what=$5 mprog=${6:-}
     wants "$label" "$what" || return
+    MACH=${7:-qemu_deadline}; OUT=zig-out/image/$MACH; IMG=zig-out/wsl/image_$MACH.txt
     echo "=== $label: $what ==="
-    cp "$file" "$file.orig"; cp machines/qemu_deadline.machine machine.orig
+    cp "$file" "$file.orig"; cp machines/$MACH.machine machine.orig
     sed -i "$prog" "$file"
     if cmp -s "$file" "$file.orig"; then echo "the mutation did not apply"; verdict=1; cp "$file.orig" "$file"; return; fi
     if [ -n "$mprog" ]; then
-      sed -i "$mprog" machines/qemu_deadline.machine
-      if cmp -s machines/qemu_deadline.machine machine.orig; then echo "the machine's change did not apply"; verdict=1; fi
+      sed -i "$mprog" machines/$MACH.machine
+      if cmp -s machines/$MACH.machine machine.orig; then echo "the machine's change did not apply"; verdict=1; fi
     fi
     if ! build; then
       echo "MUTANT DID NOT COMPILE ($label): that convicts nothing"; grep -m3 'error:' "$S/build.txt"; verdict=1
@@ -125,7 +132,8 @@ rm -f "$LOG"
         echo "MUTANT NOT CONVICTED BY ITS LINE ($label: wanted '$line')"; transcript "$OUT/transcript.txt" | grep 'boot: \|reserved: ' | head -14 | cut -c1-150; verdict=1
       fi
     fi
-    cp "$file.orig" "$file"; rm -f "$file.orig"; cp machine.orig machines/qemu_deadline.machine; rm -f machine.orig
+    cp "$file.orig" "$file"; rm -f "$file.orig"; cp machine.orig machines/$MACH.machine; rm -f machine.orig
+    MACH=qemu_deadline; OUT=zig-out/image/$MACH; IMG=zig-out/wsl/image_$MACH.txt
   }
 
   MC=src/machine.zig; IN=src/init.zig
@@ -143,6 +151,22 @@ rm -f "$LOG"
   mutant m3 "$IN" 's|writeKernelFileErrno(part, partition_kind)|writeKernelFileErrno(part, "member")|; s|if (!std.mem.eql(u8, said, partition_kind)) {|if (false and !std.mem.eql(u8, said, partition_kind)) {|' \
     'control -- NOT STARTED: the kernel refused its reservation (NoPrivilege)' \
     'the core is given and the partition is not'
+
+  # m4's machine has a pin of its own, and a mutant convicts nothing against a boot that is red already
+  if wants m4 "two cores made isolated partitions, in one domain"; then
+    echo "=== the production source on qemu_cores, against its pin ==="
+    MACH=qemu_cores; OUT=zig-out/image/$MACH; IMG=zig-out/wsl/image_$MACH.txt
+    # the copy's binary is the last mutant's, restored in source and never rebuilt: build the production one
+    if ! build; then echo "THE PRODUCTION SOURCE DOES NOT BUILD"; grep -m5 'error:' "$S/build.txt"; verdict=1; fi
+    boot
+    if [ "$RC" -ne 0 ] || ! grep -q '^JUDGED: the boot transcript matches' "$IMG" 2>/dev/null; then
+      echo "QEMU_CORES FAILS ITS OWN BOOT IN THE COPY"; tail -5 "$S/boot.out"; verdict=1
+    fi
+    MACH=qemu_deadline; OUT=zig-out/image/$MACH; IMG=zig-out/wsl/image_$MACH.txt
+    mutant m4 "$IN" 's|^const partition_kind = "root";|const partition_kind = "isolated";|' \
+      'left -- NOT STARTED: the kernel refused its reservation (NoPrivilege)' \
+      'two cores made isolated partitions, in one domain' '' qemu_cores
+  fi
 
   echo "=== verdict ==="
   if [ "$verdict" -eq 0 ]; then

@@ -1,0 +1,71 @@
+-- qemu_cores.machine -- two worlds given their time on two cores.
+--
+-- Three cores. Core 0 is the machine's: PID 1 and every world that
+-- reserves nothing. Core 1 is `left`'s and core 2 is `right`'s, and each
+-- is reserved ALL that the kernel gives reservations of a core: 900 us
+-- of every 1000. Between them they ask 180 % of one core, which no
+-- single core could hold. The court sums a core's reservations, never
+-- the machine's (A62, R279), and the kernel admits a reservation against
+-- the scheduling domain its core stands in. So this boot shows the two
+-- agreeing: each core is its own partition and its own domain, and
+-- each reservation is admitted on its own.
+--
+-- Each world asks the kernel, from inside itself, what it runs under
+-- (`harb reserved`), and the answers should form this table:
+--
+--                 policy          runtime / deadline / period   cores
+--   left    SCHED_DEADLINE   900 us / 1000 us / 1000 us     core 1 and no other
+--   right   SCHED_DEADLINE   900 us / 1000 us / 1000 us     core 2 and no other
+--   loose   no reservation   --                             1 core
+--
+-- `left` and `right` both stay and mark themselves ready, so `right` is
+-- admitted while the kernel holds `left`, and `loose` asks while the
+-- kernel holds both. Its "1 core" is the two partitions seen from
+-- outside them: of the machine's three cores, two are taken.
+--
+-- Nothing here measures how late a world was. The emulator runs on
+-- somebody's host and its time is that host's. A board shows the
+-- latency (doc/REALTIME.md). This boot shows the MECHANISM, on two
+-- cores at once.
+
+DEFINE MACHINE qemu_cores AS (
+  PROFILE hosted,
+  ARCH x86_64,
+  KERNEL linux,
+  CONSOLE "/dev/ttyS0",
+  CORES 3
+) RATIONALE "The smallest machine with two reserved cores: core 0 is the machine's, and each reserved world has a core of its own"
+
+DEFINE CAPABILITY process AS (
+  GRANT yes
+) RATIONALE "The machine may start worlds; the reserved ones never start another, and need not"
+
+DEFINE SERVICE left AS (
+  RUN ["/harb", "reserved", "--stay", "/run/left.ready"],
+  RESTART always,
+  READY "/run/left.ready",
+  PERIOD 1000,
+  DEADLINE 1000,
+  RUNTIME 900,
+  CORE 1,
+  NEEDS [process]
+) RATIONALE "All of core 1 that the kernel gives reservations. It says what it runs under, marks itself ready, and stays, so the next reservation is admitted while the kernel holds this one"
+
+DEFINE SERVICE right AS (
+  RUN ["/harb", "reserved", "--stay", "/run/right.ready"],
+  RESTART always,
+  READY "/run/right.ready",
+  AFTER [left],
+  PERIOD 1000,
+  DEADLINE 1000,
+  RUNTIME 900,
+  CORE 2,
+  NEEDS [process]
+) RATIONALE "All of core 2, asked while the kernel holds all of core 1: admitted on its own core, because the bound is a core's and each reserved core is a domain of its own"
+
+DEFINE SERVICE loose AS (
+  RUN ["/harb", "reserved"],
+  RESTART never,
+  AFTER [right],
+  NEEDS [process]
+) RATIONALE "A world that reserved nothing, asked the same question while both reservations are held: it runs under the ordinary policy on the one core the two partitions leave"

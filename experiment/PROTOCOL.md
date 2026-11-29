@@ -1,3 +1,61 @@
+# TWO-CORES-1 — two reserved cores, booted and pinned
+
+Asked by the Iris desk (IRIS-NEED-HAROBANDA-01 (a), routed by Central
+2026-11-25): "a machine with reservations on TWO different cores, booted
+and pinned". PID 1 was written for it in TIM-1 (one `root` partition per
+reserved core, `coreDir`, `groupDir`), and nothing had ever run it: every
+fixture and the one pinned boot reserved core 1 alone. Taken 2026-11-29 on
+the author's "go".
+
+**The court.** A62 gives each of two cores all a core gives (900 of every
+1000 us on core 1, and on core 2): 180 % of one core between them,
+accepted because the bound is summed per core. R279 asks 100 % of core 2
+beside 30 % of core 1 and is refused by name for core 2: the room on core
+1 does not count for it. Both passed on their first run, against code
+written for them since TIM-1. 341/341; pin re-made in `PINNING.md`.
+
+**The boot.** `machines/qemu_cores.machine`: three cores; `left` reserved
+on core 1 and `right` on core 2, 900/1000/1000 each, both staying ready so
+that `right` is admitted while the kernel holds `left`; `loose` reserves
+nothing and asks while both are held. Each reads back what the machine file
+predicts: `on core 1 and no other`, `on core 2 and no other`, and `on 1
+core` -- of three cores, the two partitions leave one. A kernel cache MISS
+(`x86_64-6.12.119-0387de19e2a9`, the fragment differs from `qemu_deadline`'s
+by the core count), 274 s; the machine's own judge matched; pinned at 23
+lines after reading every line against the table, and matched again in the
+probe's copy.
+
+**The probe** (`experiment/deadline_probe.sh`, m4): `partition_kind` set to
+`isolated`. Both cores then fall in the kernel's one default domain, and the
+kernel refuses the first reservation: `left -- NOT STARTED: the kernel
+refused its reservation (NoPrivilege)`, EPERM, the rule m3 already shows
+for one core (a deadline task may not have fewer cpus than its domain). The
+comment above `partition_kind` predicted this in TIM-1, and m4 is the run
+that shows it. To carry m4 the probe's mutants may now name their machine
+(qemu_deadline when they do not), and qemu_cores' own boot is judged in the
+copy, on a binary rebuilt from the production source, before m4: a copy
+restored in source after a mutant still holds the mutant's binary.
+The whole probe, run after the change: both production boots matched
+their pins in the copy, and h1, m1, m2, m3 and m4 were each convicted by
+the line that names them, in 15 minutes.
+
+**And the grammar's page** (IRIS-NEED-HAROBANDA-01 (g)):
+`declarative/machine/GRAMMAR.md` described none of `CORES`, `PERIOD`,
+`DEADLINE`, `RUNTIME`, `CORE`, nor `PORTS`, `JOBS` or `LIMIT`, which the
+fixtures and the source did; each has its row now, with the cases that judge
+it, the bounds read from `src/machine.zig`.
+
+**And the readings behind TCK-1's table** (IRIS-NEED-HAROBANDA-01 (h)):
+the six transcripts of 2026-10-13 that `tick_diag.sh` left in `zig-out/`,
+and the pinned `qemu_tick` boot of 2026-11-28 on 6.12.119, are kept as a
+dated record in `experiment/readings/tick/`, with a README that gives each
+setting and its numbers; only carriage returns and the emulator's
+screen-clearing bytes were removed.
+
+Named seams: two cores, never several for one world; the emulator shows the
+mechanism and no latency (a board's to show); the partitions' exclusive cpus
+are the kernel's derivation and not written.
+
 # B2-1 — the kernel pin moved to 6.12.119, and a record's two descriptions read as the kernel writes them
 
 Ruled by the Principal on 2026-11-17 and carried by stzlib-security

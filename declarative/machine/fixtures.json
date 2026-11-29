@@ -1205,6 +1205,37 @@
           "users": 2
         }
       }
+    },
+    {
+      "id": "A62",
+      "name": "two cores reserved, each to all the kernel gives it: 90 per cent of core 1 and 90 of core 2 -- the bound is a core's, never the machine's",
+      "source": "DEFINE MACHINE m AS (PROFILE hosted, ARCH x86_64, KERNEL linux, CORES 3) RATIONALE \"x\"\nDEFINE CAPABILITY process AS (GRANT yes) RATIONALE \"x\"\nDEFINE SERVICE left AS (RUN [\"/app/left\"], RESTART always, PERIOD 1000, DEADLINE 1000, RUNTIME 900, CORE 1, NEEDS [process]) RATIONALE \"x\"\nDEFINE SERVICE right AS (RUN [\"/app/right\"], RESTART always, PERIOD 1000, DEADLINE 1000, RUNTIME 900, CORE 2, NEEDS [process]) RATIONALE \"x\"\n",
+      "expect": {
+        "name": "m",
+        "counts": {
+          "services": 2,
+          "capabilities": 1,
+          "mounts": 0,
+          "pins": 0,
+          "networks": 0,
+          "users": 0
+        },
+        "cores": 3,
+        "reservations": {
+          "left": {
+            "period": 1000,
+            "deadline": 1000,
+            "runtime": 900,
+            "core": 1
+          },
+          "right": {
+            "period": 1000,
+            "deadline": 1000,
+            "runtime": 900,
+            "core": 2
+          }
+        }
+      }
     }
   ],
   "rejects": [
@@ -2875,6 +2906,12 @@
       "name": "a worker's identity is its own: another world that ran as it could write in its folder while a job runs",
       "source": "DEFINE MACHINE m AS (PROFILE hosted, ARCH x86_64, KERNEL linux) RATIONALE \"x\"\nDEFINE USER placer AS (UID 2001) RATIONALE \"x\"\nDEFINE SERVICE asker AS (RUN [\"/harb\", \"job\", \"/run/asker/jobs\", \"a=probe\"], USER placer, STATE [\"/run/asker\"]) RATIONALE \"x\"\nDEFINE SERVICE sandbox AS (RUN [\"/harb\", \"untrusted\"], USER placer, MEMORY 32, CPU 50, JOBS \"/run/asker/jobs\", LIMIT 3) RATIONALE \"x\"\n",
       "refusal": "a worker's identity is its own"
+    },
+    {
+      "id": "R279",
+      "name": "core 1 holds 30 per cent and core 2 is asked 100: the refusal names core 2, the core that crossed, and the room on core 1 does not count for it",
+      "source": "DEFINE MACHINE m AS (PROFILE hosted, ARCH x86_64, KERNEL linux, CORES 3) RATIONALE \"x\"\nDEFINE CAPABILITY process AS (GRANT yes) RATIONALE \"x\"\nDEFINE SERVICE left AS (RUN [\"/app/left\"], RESTART always, PERIOD 1000, DEADLINE 1000, RUNTIME 300, CORE 1, NEEDS [process]) RATIONALE \"x\"\nDEFINE SERVICE right AS (RUN [\"/app/right\"], RESTART always, PERIOD 1000, DEADLINE 1000, RUNTIME 500, CORE 2, NEEDS [process]) RATIONALE \"x\"\nDEFINE SERVICE third AS (RUN [\"/app/third\"], RESTART always, PERIOD 1000, DEADLINE 1000, RUNTIME 500, CORE 2, NEEDS [process]) RATIONALE \"x\"\n",
+      "refusal": "the reservations on core 2 ask 100.0 %"
     }
   ]
 }

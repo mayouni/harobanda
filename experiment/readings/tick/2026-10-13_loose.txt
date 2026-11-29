@@ -1,0 +1,159 @@
+=== derive (target) ===
+arch x86_64, board qemu_pc, triple x86_64-linux-musl, cross '', kernel arch/x86/boot/bzImage, dtb '', sd no
+=== stage ===
+stzr staged (x86_64-linux-musl)
+app staged
+=== derive ===
+image qemu_tick_loose -- hosted / x86_64 / qemu_pc -- 5 dir(s), 3 file(s), no disk, 0 network(s) -> zig-out/image/qemu_tick_loose/
+  /harb <- zig-out/image/qemu_tick_loose/root/harb
+  /etc/machine <- zig-out/scratch/qemu_tick_loose.machine
+  /etc/expected <- zig-out/image/qemu_tick_loose/expected
+--- image.env
+# image.env -- derived by harb image; sourced by experiment/os2_image.sh
+ARCH=x86_64
+CROSS_COMPILE=
+KERNEL_ARTIFACT=arch/x86/boot/bzImage
+KERNEL_IMAGE=bzImage
+TRIPLE=x86_64-linux-musl
+BOARD=qemu_pc
+SD=no
+--- initramfs.list
+# initramfs.list -- derived by harb image from zig-out/scratch/qemu_tick_loose.machine; gen_init_cpio format
+dir /dev 0755 0 0
+nod /dev/console 0600 0 0 c 5 1
+nod /dev/null 0666 0 0 c 1 3
+dir /proc 0755 0 0
+dir /sys 0755 0 0
+dir /etc 0755 0 0
+dir /tmp 0755 0 0
+file /harb zig-out/image/qemu_tick_loose/root/harb 0755 0 0
+file /etc/machine zig-out/scratch/qemu_tick_loose.machine 0644 0 0
+file /etc/expected zig-out/image/qemu_tick_loose/expected 0644 0 0
+--- kernel.fragment
+# kernel.fragment -- derived by harb image from zig-out/scratch/qemu_tick_loose.machine for x86_64 (qemu_pc); merged over tinyconfig
+CONFIG_64BIT=y
+CONFIG_PRINTK=y
+CONFIG_TTY=y
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_BINFMT_ELF=y
+CONFIG_PROC_FS=y
+CONFIG_SYSFS=y
+CONFIG_DEVTMPFS=y
+CONFIG_TMPFS=y
+CONFIG_SHMEM=y
+CONFIG_FUTEX=y
+CONFIG_EPOLL=y
+CONFIG_EVENTFD=y
+CONFIG_SIGNALFD=y
+CONFIG_TIMERFD=y
+CONFIG_MULTIUSER=y
+# CONFIG_MODULES is not set
+CONFIG_SERIAL_8250=y
+CONFIG_SERIAL_8250_CONSOLE=y
+CONFIG_KERNEL_GZIP=y
+CONFIG_SMP=y
+CONFIG_NR_CPUS=2
+CONFIG_ACPI=y
+CONFIG_HPET_TIMER=y
+CONFIG_X86_PM_TIMER=y
+CONFIG_NET=y
+CONFIG_SECCOMP=y
+CONFIG_SECCOMP_FILTER=y
+--- disk.list
+# disk.list -- derived by harb image: id device fs size_mb image
+--- state.list
+# state.list -- derived by harb image: mount directory path-on-the-disk uid gid
+--- boot.cmd
+qemu-system-x86_64 -M pc -cpu max -m 256M -smp 2 -nographic -no-reboot -kernel bzImage -initrd initramfs.cpio -append "console=ttyS0 quiet loglevel=3 rdinit=/harb -- init /etc/machine"
+--- expected
+boot: harb init -- machine qemu_tick_loose (hosted / x86_64 / qemu_pc) -- pid 1
+boot: console /dev/ttyS0
+boot: mount proc at /proc -- done
+boot: mount sysfs at /sys -- done
+boot: mount devtmpfs at /dev -- done
+boot: grant process (effectful)
+boot: floor -- the machine is not a world's to change: none may mount or unmount, set the clock, load a module, rename the host, make or enter a namespace, trace another process, take a priority over the other worlds, or reboot the box
+boot: start tick -- pid N -- /harb tick 1000 --period 1000 --deadline 500
+boot: tick (pid N) exited 0
+=== kernel ===
+compiler: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+pin: linux-6.12.109.tar.xz 5484e552a334e15019f4aeba89e5b58f04651cf2f4e24e04de9f152f1c38e3fa
+kernel cache: MISS x86_64-27d4698e8efb -- first build of this configuration
+config: 580 options on
+  CONFIG_64BIT=y
+  CONFIG_PRINTK=y
+  CONFIG_TTY=y
+  CONFIG_BLK_DEV_INITRD=y
+  CONFIG_BINFMT_ELF=y
+  CONFIG_PROC_FS=y
+  CONFIG_SYSFS=y
+  CONFIG_DEVTMPFS=y
+  CONFIG_TMPFS=y
+  CONFIG_SHMEM=y
+  CONFIG_FUTEX=y
+  CONFIG_EPOLL=y
+  CONFIG_EVENTFD=y
+  CONFIG_SIGNALFD=y
+  CONFIG_TIMERFD=y
+  CONFIG_MULTIUSER=y
+  CONFIG_SERIAL_8250=y
+  CONFIG_SERIAL_8250_CONSOLE=y
+  CONFIG_KERNEL_GZIP=y
+  CONFIG_SMP=y
+  CONFIG_ACPI=y
+  CONFIG_HPET_TIMER=y
+  CONFIG_X86_PM_TIMER=y
+  CONFIG_NET=y
+  CONFIG_SECCOMP=y
+  CONFIG_SECCOMP_FILTER=y
+  BUILD   arch/x86/boot/bzImage
+Kernel: arch/x86/boot/bzImage is ready  (#1)
+make[1]: Leaving directory '/root/harb-kernel/build/x86_64-27d4698e8efb'
+
+real	2m7.340s
+user	3m22.173s
+sys	0m34.049s
+=== initramfs ===
+=== disks ===
+drwxrwxrwx 1 root root     512 Oct 13 19:33 .
+drwxrwxrwx 1 root root     512 Oct 13 19:31 ..
+-rwxrwxrwx 1 root root  994332 Oct 13 19:33 System.map
+-rwxrwxrwx 1 root root     185 Oct 13 19:31 boot.cmd
+-rwxrwxrwx 1 root root 1836032 Oct 13 19:33 bzImage
+-rwxrwxrwx 1 root root      65 Oct 13 19:31 disk.list
+-rwxrwxrwx 1 root root     580 Oct 13 19:31 expected
+-rwxrwxrwx 1 root root     204 Oct 13 19:31 image.env
+-rwxrwxrwx 1 root root 7848448 Oct 13 19:33 initramfs.cpio
+-rwxrwxrwx 1 root root     455 Oct 13 19:31 initramfs.list
+-rwxrwxrwx 1 root root   48525 Oct 13 19:33 kernel.config
+-rwxrwxrwx 1 root root     641 Oct 13 19:31 kernel.fragment
+-rwxrwxrwx 1 root root      80 Oct 13 19:31 state.list
+=== boot ===
+--- transcript
+SeaBIOS (version 1.17.0-debian-1.17.0-1ubuntu1)
+
+
+iPXE (https://ipxe.org) 00:03.0 CA00 PCI2.10 PnP PMM+0EFC8BD0+0EF08BD0 CA00
+Press Ctrl-B to configure iPXE (PCI 00:03.0)...                                                                               
+
+
+Booting from ROM...
+boot: harb init -- machine qemu_tick_loose (hosted / x86_64 / qemu_pc) -- pid 1
+boot: console /dev/ttyS0
+boot: mount proc at /proc -- done
+boot: mount sysfs at /sys -- done
+boot: mount devtmpfs at /dev -- done
+boot: grant process (effectful)
+boot: floor -- the machine is not a world's to change: none may mount or unmount, set the clock, load a module, rename the host, make or enter a namespace, trace another process, take a priority over the other worlds, or reboot the box
+boot: start tick -- pid 32 -- /harb tick 1000 --period 1000 --deadline 500
+tick: 1000 periods of 1000 us, deadline 500 us -- NO RESERVATION: policy 0, on 2 cores, kept by nobody
+tick: measured -- woke late by 1502640 us at the median, 2972676 us at the 99th, 2999840 us at the worst; the step took 40 us at the worst; 1000 of 1000 past the deadline
+boot: tick (pid 32) exited 0
+boot: judge -- the boot matches its expectation (/etc/expected, 9 lines)
+boot: every service has ended -- init has nothing left to keep alive
+boot: init halts the machine -- reboot(RESTART)
+reboot: Restarting system
+qemu exit 0
+=== judge ===
+JUDGED: no expectation pinned for qemu_tick_loose yet -- machines/qemu_tick_loose.expected is missing; this boot's normalised transcript is at zig-out/image/qemu_tick_loose/transcript.normalised
+exit 0

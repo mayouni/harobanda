@@ -5,10 +5,18 @@
 `fixtures.json` sha256:
 
 ```
-1ddcf7142b47db7f4db39414a8a585eee6c6713687d305e16e7d968385567fb8
+c48e406ea717b618d11b1894130b059c22f355405c2eacebdf89226187434bf3
 ```
 
-(Before the worker of 2026-11-08 (WORKER-1):
+(Before two cores were reserved, 2026-11-29 (TWO-CORES-1):
+`1ddcf7142b47db7f4db39414a8a585eee6c6713687d305e16e7d968385567fb8`,
+339/339; the widening added A62 and R279 -- no case before held
+reservations on two cores: A62 gives each of two cores all a core
+gives (90 per cent of core 1, 90 of core 2), and R279 asks 100 of
+core 2 beside 30 of core 1 and is refused for core 2 by name, so the
+bound is shown to be a core's and never the machine's. Both passed on
+their first run, against code written for them since TIM-1.
+Before the worker of 2026-11-08 (WORKER-1):
 `d7ad491b9b233e4616db43ce0360b9c1e1efdc77739a54095a888199340009dd`,
 317/317; the widening added A61 and R258-R278 -- a world that declares
 `JOBS` and `LIMIT` is a worker, started for each job another world places
@@ -231,7 +239,7 @@ the digest it passed against; drift is then a diff, never a surprise.
 
 | host | runner | 2026-09-12 |
 |---|---|---|
-| Zig (`src/machine.zig` + `src/plan.zig`) | `zig build court` / `harb court` | **339/339** — 61 accepts with structural expectations, 278 rejects with expected refusal fragments (317/317 before the worker, 262/262 before the mirror, 260/260 before RESIDENCY, and the row not kept in step with the seats between 213/213 and there: the pin above is the one judged, PIN-1; 213/213 after TIME, 173/173 before TIME; 132/132 before STATE; 120/120 before FORWARD; 39/40 on the first run of the v0.1 floor, 43/44 on the first run of the BOARD widening, then 51/51 NETWORK, 54/54 SLOTS, 58/58 READY, 64/64 USER, 67/67 the edge boards, 114/114 EGRESS; 116/120 on the first run of the CONSOLE widening, the four refusals accepted by the code as it stood) |
+| Zig (`src/machine.zig` + `src/plan.zig`) | `zig build court` / `harb court` | **341/341** — 62 accepts with structural expectations, 279 rejects with expected refusal fragments (339/339 before two cores, 317/317 before the worker, 262/262 before the mirror, 260/260 before RESIDENCY, and the row not kept in step with the seats between 213/213 and there: the pin above is the one judged, PIN-1; 213/213 after TIME, 173/173 before TIME; 132/132 before STATE; 120/120 before FORWARD; 39/40 on the first run of the v0.1 floor, 43/44 on the first run of the BOARD widening, then 51/51 NETWORK, 54/54 SLOTS, 58/58 READY, 64/64 USER, 67/67 the edge boards, 114/114 EGRESS; 116/120 on the first run of the CONSOLE widening, the four refusals accepted by the code as it stood) |
 
 The language's own declaration, `machine.stzu`, judged by stz's
 meta-court (`face/stz/Stzu.luau`, run by stz's `stzr`):

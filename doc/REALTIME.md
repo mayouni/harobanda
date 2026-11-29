@@ -407,3 +407,18 @@ in the process that execs now, and `qemu_deadline`'s `second` is judged
 behind its stand-in. The body's half -- the heartbeat from brain to body and
 the body's act when the beat stops -- is rung 5 and 6's, on the edge. Next:
 the cloud's front; rungs 5 and 6 need MicroRing's desk and a body.
+
+**Two reserved cores, booted (TWO-CORES-1, 2026-11-29),** asked for by
+the Iris desk (IRIS-NEED-HAROBANDA-01 (a)): until then no fixture and no
+pinned boot held reservations on more than one core, though PID 1 was
+written for it. `machines/qemu_cores.machine` has three cores and gives
+`left` and `right` each 900 µs of every 1000 on cores 1 and 2: 180 % of
+one core between them, which the court admits because it sums each core
+on its own (A62; R279 refuses 100 % of core 2 beside 30 % of core 1, and
+names core 2). The kernel admits both, each against its own core's
+domain, and a world that reserved nothing reads back "on 1 core". The
+boot is pinned (23 lines). With the partitions made `isolated` instead of
+`root` (`experiment/deadline_probe.sh` m4), both cores fall in the
+kernel's one default domain and the first reservation is refused
+(NoPrivilege, EPERM): one root partition per reserved core is what lets
+two cores be reserved at once.
