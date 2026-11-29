@@ -422,3 +422,19 @@ boot is pinned (23 lines). With the partitions made `isolated` instead of
 kernel's one default domain and the first reservation is refused
 (NoPrivilege, EPERM): one root partition per reserved core is what lets
 two cores be reserved at once.
+
+**The court reads deadlines too (DENSITY-1, 2026-11-29),** asked for by
+the Iris desk (IRIS-NEED-HAROBANDA-01 (e)): TCK-1's first boot gave a
+witness 200 us due within 500 beside a neighbour's 700 due within 1000,
+which is 90 % of the core by their periods -- the kernel's admission,
+which the court copied -- and 110 % by their deadlines, and the witness
+missed 923 of its 1000. The court now sums each core twice against the
+same 90 %: by runtime over period, the kernel's own count, read first so
+that a set the kernel would refuse is refused in its words; and by runtime
+over the shorter of deadline and period, the kernel's own density, for a
+set the kernel would admit and whose deadlines a core could not all keep
+(A63, R280). `qemu_deadline`'s `second` asked 700 and now asks 500: by its
+deadlines the machine asks exactly 90 %, by its periods 70, and its pinned
+lines say 500. Lesson 11's BREAK IT is now the density refusal (550, 95 %
+by deadlines and 75 by periods), with 750 for the kernel's own words.
+Diagram 13 draws the new bar and its last band names the next rungs.

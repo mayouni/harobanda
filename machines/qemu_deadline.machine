@@ -2,11 +2,15 @@
 --
 -- Two cores. On the second, two worlds are RESERVED: every 1000 us the
 -- kernel runs `control` for 200 of them, done within 500, and `second`
--- for 700, done within the period -- 90 % of the core between them,
--- which is exactly what the kernel gives reservations of a core: it
--- admits 95 and holds 5 of them for the ordinary tasks' own server, in
--- the same ledger, which the first boot of this machine found when the
--- second world asked for the 95th. A third world reserves nothing, and
+-- for 500, done within the period. By their deadlines that is 90 % of
+-- the core between them -- 200 due in 500 is 40, 500 due in 1000 is 50
+-- -- which is all the court gives (DENSITY-1); by their periods it is
+-- 70, and the kernel admits a set by its periods. Until 2026-11-29
+-- `second` asked 700: 90 by the periods, which the kernel admitted, and
+-- 110 by the deadlines, which no core can keep (TCK-1 measured that set
+-- missing 923 of 1000). The kernel gives reservations 90 % of a core
+-- by their periods: it admits 95 and holds 5 for the ordinary tasks'
+-- own server, in the same ledger. A third world reserves nothing, and
 -- is where every such world is: on core 0, with PID 1.
 --
 -- Each world asks the kernel, from inside itself, what it runs under
@@ -15,7 +19,7 @@
 --
 --                   policy          runtime / deadline / period   cores
 --   control   SCHED_DEADLINE   200 us / 500 us / 1000 us      core 1 and no other
---   second    SCHED_DEADLINE   700 us / 1000 us / 1000 us     core 1 and no other
+--   second    SCHED_DEADLINE   500 us / 1000 us / 1000 us     core 1 and no other
 --   loose     no reservation   --                             1 core
 --
 -- The last cell is the partition seen from outside it: the machine has
@@ -83,9 +87,9 @@ DEFINE SERVICE second AS (
   USER worker,
   PERIOD 1000,
   DEADLINE 1000,
-  RUNTIME 700,
+  RUNTIME 500,
   CORE 1
-) RATIONALE "The rest of the core: with control's 200 it asks 900 of every 1000 us, which is all the kernel gives. It asks after control is ready, so the kernel admits it beside a reservation it already holds -- and it runs as an ordinary user, who is given the reservation and could not have taken it. It declares no process, so it runs alone in a table of its own behind a stand-in, and the reservation is still its own: taken in the process that execs, not in the one that waits"
+) RATIONALE "The rest of the core: with control's 200 due in 500 it asks 90 % of the core by their deadlines, which is all the court gives. It asks after control is ready, so the kernel admits it beside a reservation it already holds -- and it runs as an ordinary user, who is given the reservation and could not have taken it. It declares no process, so it runs alone in a table of its own behind a stand-in, and the reservation is still its own: taken in the process that execs, not in the one that waits"
 
 DEFINE SERVICE loose AS (
   RUN ["/harb", "reserved"],

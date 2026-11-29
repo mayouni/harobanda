@@ -5,10 +5,22 @@
 `fixtures.json` sha256:
 
 ```
-c48e406ea717b618d11b1894130b059c22f355405c2eacebdf89226187434bf3
+47f3adf3d61cdbbae9e5dfbfe2394240b5d725304822ffc38f75691528462d7a
 ```
 
-(Before two cores were reserved, 2026-11-29 (TWO-CORES-1):
+(Before the court read deadlines, 2026-11-29 (DENSITY-1):
+`c48e406ea717b618d11b1894130b059c22f355405c2eacebdf89226187434bf3`,
+341/341; the widening moved A45 and added A63 and R280 -- the court
+sums each core's densities, a runtime within the shorter of its
+deadline and its period, against the same 90 % it holds their
+utilisation to, after the kernel's own bound. A45 kept its 90 % with
+both deadlines at their periods (with one at 500 it asked 110 % by
+density); A63 is 200 within 500 beside 500 within 1000, 90 by
+density and 70 by period, accepted; R280 is the set TCK-1 measured
+missing 923 of 1000, 90 % by period and 110 by density, refused at
+the world that crosses. R280 failed its first run for its own
+fragment, which carried the line prefix the court does not match.
+Before two cores were reserved, 2026-11-29 (TWO-CORES-1):
 `1ddcf7142b47db7f4db39414a8a585eee6c6713687d305e16e7d968385567fb8`,
 339/339; the widening added A62 and R279 -- no case before held
 reservations on two cores: A62 gives each of two cores all a core
@@ -239,7 +251,7 @@ the digest it passed against; drift is then a diff, never a surprise.
 
 | host | runner | 2026-09-12 |
 |---|---|---|
-| Zig (`src/machine.zig` + `src/plan.zig`) | `zig build court` / `harb court` | **341/341** — 62 accepts with structural expectations, 279 rejects with expected refusal fragments (339/339 before two cores, 317/317 before the worker, 262/262 before the mirror, 260/260 before RESIDENCY, and the row not kept in step with the seats between 213/213 and there: the pin above is the one judged, PIN-1; 213/213 after TIME, 173/173 before TIME; 132/132 before STATE; 120/120 before FORWARD; 39/40 on the first run of the v0.1 floor, 43/44 on the first run of the BOARD widening, then 51/51 NETWORK, 54/54 SLOTS, 58/58 READY, 64/64 USER, 67/67 the edge boards, 114/114 EGRESS; 116/120 on the first run of the CONSOLE widening, the four refusals accepted by the code as it stood) |
+| Zig (`src/machine.zig` + `src/plan.zig`) | `zig build court` / `harb court` | **343/343** — 63 accepts with structural expectations, 280 rejects with expected refusal fragments (341/341 before density, 339/339 before two cores, 317/317 before the worker, 262/262 before the mirror, 260/260 before RESIDENCY, and the row not kept in step with the seats between 213/213 and there: the pin above is the one judged, PIN-1; 213/213 after TIME, 173/173 before TIME; 132/132 before STATE; 120/120 before FORWARD; 39/40 on the first run of the v0.1 floor, 43/44 on the first run of the BOARD widening, then 51/51 NETWORK, 54/54 SLOTS, 58/58 READY, 64/64 USER, 67/67 the edge boards, 114/114 EGRESS; 116/120 on the first run of the CONSOLE widening, the four refusals accepted by the code as it stood) |
 
 The language's own declaration, `machine.stzu`, judged by stz's
 meta-court (`face/stz/Stzu.luau`, run by stz's `stzr`):

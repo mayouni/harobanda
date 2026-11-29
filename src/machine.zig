@@ -208,6 +208,20 @@ pub fn bandwidthOf(r: Reservation) u64 {
     return (r.runtime_us << bw_shift) / r.period_us;
 }
 
+/// A reservation's DENSITY (DENSITY-1): its runtime over the shorter of its
+/// deadline and its period, in the same 2^20ths -- the kernel's own
+/// `dl_density`. The kernel ADMITS a set by its utilisation (`bandwidthOf`),
+/// and on one core the earliest deadline first keeps every deadline of a
+/// set whose densities sum to at most the core. A deadline shorter than its
+/// period asks more of the core than its utilisation says: 200 us within 500
+/// beside 700 within 1000 is 90 % by utilisation, which the kernel admitted,
+/// and 110 % by density, and the witness measured 923 of 1000 deadlines
+/// missed (TCK-1). A deadline is never past its period (R176), so the
+/// shorter of the two is the deadline.
+pub fn densityOf(r: Reservation) u64 {
+    return (r.runtime_us << bw_shift) / @min(r.deadline_us, r.period_us);
+}
+
 /// What the kernel gives reservations of a core, in the same units: 90 %.
 /// It admits 95 % (`sched_rt_runtime_us` 950000 of `sched_rt_period_us`
 /// 1000000, its own default: 996147) and keeps the rest for what is not
@@ -1909,6 +1923,23 @@ pub fn declare(arena: Allocator, src: []const u8, refusal: *Refusal) Error!Machi
         if (ask > reservable_bw) {
             const tenths = (ask * 1000 + (@as(u64, 1) << (bw_shift - 1))) >> bw_shift; // tenths of a per cent, rounded
             return ctx.refuse(r.line, "the reservations on core {d} ask {d}.{d} % of it, and the kernel gives reservations 90 % of a core: it keeps 5 % for what is not reserved and 5 % for the ordinary tasks' own server", .{ r.core, tenths / 10, tenths % 10 });
+        }
+    };
+
+    // DENSITY-1: and by their DEADLINES, too. The kernel admits by runtime over period, which the
+    // loop above holds; a deadline shorter than the period asks the core for its runtime sooner,
+    // and a set that fits by its periods can still miss its deadlines (TCK-1: 923 of 1000). So the
+    // court sums each core's densities (`densityOf`) against the same 90 %. It runs AFTER the
+    // kernel's own bound, so a set the kernel would refuse is refused in the kernel's words, and
+    // this one speaks only of a set the kernel would admit. It names the world that crosses.
+    for (svc_slice, 0..) |s, i| if (s.reservation) |r| {
+        var ask: u64 = 0;
+        for (svc_slice[0 .. i + 1]) |o| if (o.reservation) |q| if (q.core == r.core) {
+            ask += densityOf(q);
+        };
+        if (ask > reservable_bw) {
+            const tenths = (ask * 1000 + (@as(u64, 1) << (bw_shift - 1))) >> bw_shift;
+            return ctx.refuse(r.line, "the reservations on core {d} ask {d}.{d} % of it by their deadlines -- each one's runtime within the shorter of its deadline and its period -- and the court holds a core's deadlines to the same 90 % as its periods: the kernel would admit this set and could still miss its deadlines", .{ r.core, tenths / 10, tenths % 10 });
         }
     };
 

@@ -140,7 +140,10 @@ rm -f "$LOG"
   mutant m1 "$MC" 's|^pub const reservable_bw: u64 = (950_000 << bw_shift) / 1_000_000 - (50_000 << bw_shift) / 1_000_000;|pub const reservable_bw: u64 = (950_000 << bw_shift) / 1_000_000;|' \
     'second -- NOT STARTED: the kernel refused its reservation (DoesNotFit)' \
     "the court's bound forgets the server's share, and a machine asks the 95th per cent" \
-    's/^  RUNTIME 700,/  RUNTIME 750,/'
+    's/^  DEADLINE 500,/  DEADLINE 1000,/; s/^  RUNTIME 500,/  RUNTIME 750,/'
+  # (DENSITY-1) the machine is made to ask the 95th by its periods AND its deadlines -- control's due at its
+  # period, second's 500 raised to 750 -- because the court reads both sums against the one bound, and a set
+  # that crossed it by its deadlines alone would be refused by the mutated court before the kernel is asked
   mutant m2 "$IN" '/^fn partitionOf(/a\    if (true) return partition_kind;' \
     'on core 0: as the kernel reports it' \
     'the partition is claimed and never made'

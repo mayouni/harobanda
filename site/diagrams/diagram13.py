@@ -42,14 +42,14 @@ CORE0 = ("core 0: the machine's", ["PID 1, and every program", "with no reservat
 CORE1 = ("core 1: set apart", "reserved programs only")
 # one period of the reserved core, in microseconds: the witness, its neighbour, the kernel's own
 # the kernel's slice is too narrow to carry its number at the one readable size: the legend says it
-PERIOD = [("200", 200, NEW_LINE, BG), ("700", 700, KERN_LINE, INK), ("", 100, HAIR, INK)]
-LEGEND = ["control 200 · second 700", "the kernel: 100 of 1000"]
+PERIOD = [("200", 200, NEW_LINE, BG), ("500", 500, KERN_LINE, INK), ("", 300, HAIR, INK)]
+LEGEND = ["control 200 · second 500", "the rest: 300 of 1000"]
 # (who, the machine's own words), in reading order
 SAID = [("the kernel", "PREEMPT_RT and its timers resolve 1 ns"),
         ("control", "on core 1 and no other"),
         ("the witness", "N us at the median, N us at the 99th")]
-NOT_YET = ("NOT THERE YET", ["No board: every number is an emulator's.",
-                             "No body: nothing has moved a motor."])
+NOT_YET = ("NEXT RUNGS", ["A board gives the first number that counts.",
+                             "A body keeps the beat at the edge."])
 
 # every quotation is the machines', verbatim, or nothing is drawn
 pinned = "\n".join(p.read_text(encoding="utf-8") for p in PINS)

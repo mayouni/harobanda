@@ -1,3 +1,76 @@
+# DENSITY-1 — the court reads a reservation's deadline, not only its period
+
+Asked by the Iris desk (IRIS-NEED-HAROBANDA-01 (e)): "the court's admission
+for a deadline shorter than its period: it sums runtime over period, and TCK-1
+records a set that passed it and missed 923 of 1,000. Should the court sum
+runtime over deadline?" Answered "taken" on 2026-11-29 and built the same day,
+on the author's "go".
+
+**The rule.** The kernel admits a set of reservations by their utilisation,
+runtime over period, and the court has counted the same way since TIM-1 so
+that the two never disagree at the edge. On one core the earliest deadline
+first keeps every deadline of a set whose DENSITIES -- runtime over the shorter
+of deadline and period, the kernel's own `dl_density` -- sum to at most the
+core. TCK-1's first set, 200 us due within 500 beside 700 due within 1000, is
+90 % by utilisation, which the kernel admitted, and 110 % by density, and the
+witness missed 923 of its 1000 deadlines. The court now sums each core twice
+against the same 90 % (`machine.densityOf`, in the same 2^20ths, truncated):
+the kernel's count first, so a set the kernel would refuse is refused in the
+kernel's words, and the density after it, for a set the kernel would admit and
+whose deadlines a core could not all keep. The refusal names the world that
+crosses. The bound for density is the court's choice and not a derivation: the
+kernel's own 5 % server is also scheduled by deadline, so a core's densities
+could reach 95 % in theory, and the court holds them to the 90 % it already
+holds utilisation to -- one number, and the one the kernel gives.
+
+**The cases.** A45 kept its 90 % with both deadlines at their periods (with one
+at 500 it asked 110 % by density, and the new rule refused it -- the case had
+asserted a set the witness measured missing its deadlines). A63: 200 within 500
+beside 500 within 1000, 90 % by density and 70 by period, accepted. R280: the
+TCK-1 set, refused at the world that crosses, at 110.0 %. R280 failed its first
+run for its own fragment, which carried the `line 4:` prefix the court does not
+match on. 343/343; `PINNING.md` re-pinned.
+
+**What moved with it.** `qemu_deadline`'s `second` asked 700 beside
+`control`'s 200 within 500 -- the TCK-1 shape exactly -- and the new rule
+refused the machine. It asks 500 now: 90 % of the core by deadlines, 70 by
+periods, and `control` keeps the shape of a control loop. The pin was moved by
+the rule (`second 700 us` and its `reserved:` line to 500) and the boot matched
+it, 24 lines. Lesson 11 counts the set two ways, and its BREAK IT is now the
+density refusal: 550 asks 95 % by deadlines and 75 by periods -- a set the
+kernel would admit -- and 750 asks 95 by both and is refused in the kernel's
+words; both refusals were run before they were written (line 88, `second`'s).
+The probe's m1 (the court's bound put back to 95, the kernel refusing at the
+act) could no longer reach the kernel on a machine with a 500 us deadline,
+because the mutated court reads densities against its mutated bound too: its
+machine edit now puts `control`'s deadline at its period and `second` at 750,
+and m1 was run and convicted. `realtime.html` quotes the new pin line, and
+diagram 13 draws the new bar (200, 500, the rest 300); its last band said NOT
+THERE YET, which AFFIRM-1 had retired everywhere but this picture, and now says
+NEXT RUNGS: a board gives the first number that counts; a body keeps the beat
+at the edge. Both renders were read by eye. `cloud-files.html` lists the new
+refusal; `GRAMMAR.md`'s RUNTIME row states it.
+
+**A miss of the push before this one.** `b1155a1` (TWO-CORES-1) was pushed with
+`harb learn --check` red on one claim: lesson 3 quotes the court's scoreboard,
+339/339, and the seat made it 341/341. The full `zig build court`, which runs
+that check, was run before the re-pin and refused on the pin, and was not run
+again after it -- the cases were read, the tour was not. Found by this seat's
+first `learn --check`; lesson 3 now quotes 343/343. The court that matters is
+the one run after the last change.
+
+**Judged** by the court with the density check switched off (`if (false and
+...)`): R280 fails, 342/343, and every other case passes, so R280 is the case
+that holds the rule. On the production source: build, the cross build, the court
+343/343 with the fleet 114/114 and the packs 35/35, `learn --check` over 20
+lessons, the unit tests, `docs --check`, `qemu_deadline` booted against its new
+pin, and the probe's m1 convicted with its new machine edit.
+
+Named seams: the density bound is held at 90 % by choice; one core's sums are
+the earliest-deadline test for one core and say nothing of what the host under
+an emulator does to the time; `qemu_tick` and `qemu_cores` were not booted
+again, because neither machine nor PID 1 changed and both pass the new court.
+
 # TWO-CORES-1 — two reserved cores, booted and pinned
 
 Asked by the Iris desk (IRIS-NEED-HAROBANDA-01 (a), routed by Central

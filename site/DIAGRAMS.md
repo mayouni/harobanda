@@ -433,11 +433,12 @@ without a reservation runs on the other core and gets what is left.*
 DEADLINE 500, RUNTIME 200, CORE 1` on the program. Under it two cores with an arrow each: `core 0: the
 machine's` (PID 1, and every program with no reservation: it gets what is left), plain; and `core 1: set
 apart` (reserved programs only), wider, in the machine's blue-grey with the one orange mark, carrying one
-period of 1000 microseconds as a bar read left to right -- 200 in the dark slice for `control`, 700 in
-the taupe one for `second`, and the kernel's 100 in the pale one, named in the legend because the slice
-is too narrow to carry its number at the one readable size. Beneath, three rows -- `the kernel`,
-`control`, `the witness` -- each with the machine's own words in quotation marks, and a last band, `NOT
-THERE YET`: no board, no body.
+period of 1000 microseconds as a bar read left to right -- 200 in the dark slice for `control`, 500 in
+the taupe one for `second`, and the rest, 300, in the pale one, named in the legend. Beneath, three rows
+-- `the kernel`, `control`, `the witness` -- each with the machine's own words in quotation marks, and a
+last band, `NEXT RUNGS`: a board gives the first number that counts; a body keeps the beat at the edge.
+*(Amended 2026-11-29, DENSITY-1: `second` asked 700 until the court read deadlines, and the band said
+what was not there, which AFFIRM-1 retired on every page.)*
 
 **Exact labels.** Kicker: `HAROBANDA — A PROGRAM GIVEN ITS TIME`. Every quotation is a substring of
 `machines/qemu_deadline.expected` or `machines/qemu_tick.expected`, and `diagram13.py` and `narrow13.py`

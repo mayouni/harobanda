@@ -25,8 +25,8 @@ from house import (S, band, rule, fit, sans, mono, text, ls_w, chevron, READ,
 MACHINES = pathlib.Path(__file__).resolve().parent.parent.parent / "machines"
 PINS = [MACHINES / "qemu_deadline.expected", MACHINES / "qemu_tick.expected"]
 
-PERIOD = [("200", 200, NEW_LINE, BG), ("700", 700, KERN_LINE, INK), ("", 100, HAIR, INK)]
-LEGEND = ["control 200 · second 700", "the kernel: 100 of 1000"]
+PERIOD = [("200", 200, NEW_LINE, BG), ("500", 500, KERN_LINE, INK), ("", 300, HAIR, INK)]
+LEGEND = ["control 200 · second 500", "the rest: 300 of 1000"]
 SAID = [("the kernel", "PREEMPT_RT and its timers resolve 1 ns"),
         ("control", "on core 1 and no other"),
         ("the witness", "N us at the median, N us at the 99th")]
@@ -118,6 +118,6 @@ c.kicker("WHAT THE MACHINE SAID", NEW_LINE)
 c.said(SAID)
 c.gap(22)
 
-c.strip_items("NOT THERE YET", ["No board: every number is an emulator's.",
-                                "No body: nothing has moved a motor."])
+c.strip_items("NEXT RUNGS", ["A board gives the first number that counts.",
+                                "A body keeps the beat at the edge."])
 c.render("harobanda-diagram-13-narrow.png")
