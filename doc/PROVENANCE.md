@@ -77,6 +77,40 @@ ruling can be one-meaning-per-word:
   Two names for one thing, recorded here so that they never coexist
   silently; the desk's rename is his to order.
 
+## The ruling of 2026-12-16 (the author's own words)
+
+He read this desk's answer to the Maqeen desk's seven needs for a set of
+boxes on one site -- a main box, Maqeen Core, and small boxes, Maqeen Posts
+(maqeen `docs/DISTRIBUTED.md` section 8, `MAQEEN-DISTRIBUTED-NEEDS-01`) --
+and answered: *"push, and go with the order as proposed"*.
+
+**STZ-OS-RULING-21 -- the Maqeen set's needs are built in this order, and
+before the rest of the queue** (`HAROBANDA-MAQEEN-ORDER-01`):
+
+1. **sealing between two boxes** -- the kernel's own WireGuard, declared
+   in the fleet file, each member's sealing key enrolled beside its
+   device key; a carrier that does not carry IP is a second step;
+2. **a copy for each Post** -- a source gives several copies, each one
+   directory to one device (MIR-1's "one mirror per machine" widened);
+3. **the set's file adopted while the set runs** -- by the Core, after
+   its own court accepts the file and a person says yes, the adoption
+   written in its record;
+4. **a new Post asks to join** -- a door that hears only a kind and a
+   public key; enrolment stays a person's act (FLT-1), and the yes is the
+   enrolment;
+5. **an encrypted Post disk** -- dm-crypt, the key held by the Core and
+   given over the sealed link at boot, or a key-holding chip on Maqeen's
+   own board;
+6. **Wi-Fi on a box** -- after sealing;
+7. **the other carriers** -- through the device clause the robotics
+   partner asked for (IRIS-NEED-HAROBANDA-01 (f)), with the sealing of 1
+   over every carrier.
+
+This desk read "the order as proposed" as the order above AND its place
+in the queue the answer named: these seven before the robotics partner's
+remaining points ((c) first among them) and before any step of the own
+kernel, whose question (a) stays open (`doc/OWNKERNEL.md` section 8).
+
 ## The ruling of 2026-11-13 (taken on the author's behalf, at his word)
 
 He read `doc/SEL4.md` and answered in one line: *"Your allowed in
