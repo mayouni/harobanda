@@ -173,6 +173,12 @@ const Tally = struct {
     /// the pages whose main menu and strip were read for a label shown twice
     /// (MENU-1)
     nav_labelled: usize = 0,
+    /// code lines wider than the room they have, inside Central's generated
+    /// block of a page (between `<!-- BANGALO-BLOCK` and `<!-- /BANGALO-BLOCK -->`):
+    /// each is printed by its line, and none is counted against this
+    /// repository, because the text is Central's, written at install and never
+    /// to be edited by hand (CENTRALBLOCK-1)
+    central_wide: usize = 0,
 };
 
 /// A block that declares a MACHINE and elides nothing is a claim that this
@@ -244,11 +250,21 @@ fn unquote(line: []const u8, most: usize) Unquoted {
     return .{ .depth = depth, .rest = rest };
 }
 
-/// One code line against the room it has, `depth` quotes deep.
-fn measure(w: *std.Io.Writer, path: []const u8, n: usize, code: []const u8, depth: usize, t: *Tally) !void {
+/// The markers Central writes around the block it installs in a page.
+const central_open = "<!-- BANGALO-BLOCK";
+const central_close = "<!-- /BANGALO-BLOCK -->";
+
+/// One code line against the room it has, `depth` quotes deep. Inside
+/// Central's block a line too wide is named as Central's and not counted.
+fn measure(w: *std.Io.Writer, path: []const u8, n: usize, code: []const u8, depth: usize, central: bool, t: *Tally) !void {
     const width = std.unicode.utf8CountCodepoints(code) catch code.len;
     const room = allowedWidth(depth);
     if (width <= room) return;
+    if (central) {
+        t.central_wide += 1;
+        try w.print("  {s}:{d} -- a code line {d} wide, GitHub shows {d}: inside Central's generated block, so Central's to wrap and reported to it, not counted here\n", .{ path, n, width, room });
+        return;
+    }
     t.bad += 1;
     switch (depth) {
         0 => try w.print("  {s}:{d} -- a code line {d} wide; GitHub shows {d} before the block scrolls\n", .{ path, n, width, room }),
@@ -264,16 +280,29 @@ fn checkMarkdown(alloc: std.mem.Allocator, w: *std.Io.Writer, path: []const u8, 
     var block: std.ArrayList(u8) = .{};
     var start: usize = 0;
     var n: usize = 0;
+    // inside Central's generated block (CENTRALBLOCK-1)
+    var central = false;
     var it = std.mem.splitScalar(u8, text, '\n');
     while (it.next()) |raw| {
         n += 1;
         const line = std.mem.trimRight(u8, raw, "\r");
+        if (fence == null) {
+            const bare = std.mem.trimLeft(u8, line, " \t");
+            if (std.mem.startsWith(u8, bare, central_close)) {
+                central = false;
+                continue;
+            }
+            if (std.mem.startsWith(u8, bare, central_open)) {
+                central = true;
+                continue;
+            }
+        }
         if (fence) |f| {
             const inner = unquote(line, depth);
             if (inner.depth == depth and !closes(inner.rest, f)) {
                 try block.appendSlice(alloc, inner.rest);
                 try block.append(alloc, '\n');
-                try measure(w, path, n, inner.rest, depth, t);
+                try measure(w, path, n, inner.rest, depth, central, t);
                 continue;
             }
             // the block's text begins on the line after its fence
@@ -1162,6 +1191,7 @@ pub fn check(w: *std.Io.Writer) !usize {
     } else {
         try w.print("docs -- {d} claim(s) the documents make do not hold\n", .{t.bad});
     }
+    if (t.central_wide > 0) try w.print("docs -- and {d} code line(s) in Central's generated block are wider than GitHub shows, named above: Central's to wrap, not counted here\n", .{t.central_wide});
     return t.bad;
 }
 
@@ -1203,6 +1233,26 @@ test "a code line wider than GitHub shows is convicted, and one exactly as wide 
     try t.expectEqual(@as(usize, 0), (try run(over ++ "\n", false)).bad);
     // width is counted in characters, not bytes: 64 arrows fit
     try t.expectEqual(@as(usize, 0), (try run("```\n" ++ ("\u{2192}" ** max_code_width) ++ "\n```\n", false)).bad);
+}
+
+test "a code line too wide in Central's generated block is named as Central's and not counted; outside it, it is (CENTRALBLOCK-1)" {
+    const t = std.testing;
+    const over = "x" ** (max_code_width + 1);
+    const block = "<!-- BANGALO-BLOCK style: x -->\n```\n" ++ over ++ "\n```\n<!-- /BANGALO-BLOCK -->\n";
+    const inside = try run(block, false);
+    try t.expectEqual(@as(usize, 0), inside.bad);
+    try t.expectEqual(@as(usize, 1), inside.central_wide);
+    var arena_state = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena_state.deinit();
+    const said = (try probe(arena_state.allocator(), block, false)).said;
+    try t.expect(std.mem.indexOf(u8, said, "Central's to wrap") != null);
+    // after the block closes, the page is this repository's again
+    const after = try run("<!-- BANGALO-BLOCK style: x -->\n<!-- /BANGALO-BLOCK -->\n```\n" ++ over ++ "\n```\n", false);
+    try t.expectEqual(@as(usize, 1), after.bad);
+    try t.expectEqual(@as(usize, 0), after.central_wide);
+    // a marker shown inside a code block opens nothing
+    const shown = try run("```\n<!-- BANGALO-BLOCK style: x -->\n" ++ over ++ "\n```\n", false);
+    try t.expectEqual(@as(usize, 1), shown.bad);
 }
 
 test "a machine shown in full is judged, and a refused one is convicted" {
