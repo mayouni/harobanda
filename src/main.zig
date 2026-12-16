@@ -44,6 +44,7 @@ const work = @import("work.zig");
 const timeattest = @import("timeattest.zig");
 const timeaudit = @import("timeaudit.zig");
 const timeserve = @import("timeserve.zig");
+const netlink = @import("netlink.zig");
 const confine = @import("confine.zig");
 const expect = @import("expect.zig");
 
@@ -1317,6 +1318,7 @@ test {
     _ = timeattest;
     _ = timeaudit;
     _ = timeserve;
+    _ = netlink;
     _ = learn;
     _ = docs;
 }
