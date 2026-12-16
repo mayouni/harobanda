@@ -159,3 +159,19 @@ a refusal of the boot: a Post may be switched off.
    the key left in the clear on the image.
 6. **The Maqeen sample.** maqeen's `machines/factory_sample/` gains the
    sealed link, and its own check (`guards/set_check.haro`) runs it.
+
+*Amended 2026-12-17.* **Rungs 1 and 2 are built.** Rung 1
+(`src/netlink.zig`, harobanda 8c0270d): the netlink client, judged on
+Linux by making `seal0` in a namespace of its own, keying it and reading
+it back. Its test found two defects before any boot did: a message too
+long wrote past its buffer when a nest was closed, and the kernel ends a
+dump with DONE and no acknowledgement, so the first loop waited for an
+hour and a half -- at boot, a hang of PID 1. DONE ends a request now,
+and every receive is limited to five seconds. Rung 2 (SEALED-1): `SEAL`
+and `SEALED` in the machine grammar (A64, R281-R289, 353/353), the
+kernel's `CONFIG_WIREGUARD` derived, and `machines/qemu_seal.machine`
+booted and pinned at 14 lines -- the key created on the disk, `seal0`
+with its sealed address, and the key read back from the kernel before
+the line is said. The grammar's half of rung 3 (the machine's clauses)
+came with it; what remains of rung 3 is the peers: `SEAL` on a PEER,
+`SEAL_WITH`, and the fleet's `SEALED` link and enrolled keys.

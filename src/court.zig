@@ -229,6 +229,22 @@ pub fn run(gpa: std.mem.Allocator, fixtures_path: []const u8, out: *std.Io.Write
                 if (!found) why = try std.fmt.allocPrint(arena, "reservations: no service {s}", .{e.key_ptr.*});
             }
         }
+        // the sealed link (SEALED-1): where the sealing key lives, and each sealed network's address
+        if (str(expect.get("seal"))) |w| if (m.seal == null or !std.mem.eql(u8, m.seal.?, w)) {
+            why = try std.fmt.allocPrint(arena, "seal: expected {s} got {s}", .{ w, m.seal orelse "none" });
+        };
+        if (expect.get("sealed")) |sv| {
+            var it = sv.object.iterator();
+            while (it.next()) |e| {
+                const want = str(e.value_ptr.*) orelse continue;
+                var have: ?[]const u8 = null;
+                for (m.networks) |n| if (std.mem.eql(u8, n.name, e.key_ptr.*)) {
+                    if (n.sealed) |sd| have = sd.text;
+                };
+                if (have == null or !std.mem.eql(u8, have.?, want))
+                    why = try std.fmt.allocPrint(arena, "sealed {s}: expected {s} got {s}", .{ e.key_ptr.*, want, have orelse "none" });
+            }
+        }
         // the time seat (TIME-1): the clock a machine has, whom it asks, and the port each link's authority answers on
         if (str(expect.get("clock"))) |w| if (m.clock == null or !std.mem.eql(u8, m.clock.?, w)) {
             why = try std.fmt.allocPrint(arena, "clock: expected {s} got {s}", .{ w, m.clock orelse "none" });

@@ -271,6 +271,10 @@ pub fn fragment(arena: std.mem.Allocator, m: *const machine.Machine, t: Target, 
         try w.print("CONFIG_NET=y\nCONFIG_INET=y\nCONFIG_NETDEVICES=y\n", .{});
         // the way between networks is a switch under /proc/sys (FWD-1)
         if (m.forward) try w.print("CONFIG_SYSCTL=y\nCONFIG_PROC_SYSCTL=y\n", .{});
+        // a sealed link is the kernel's own WireGuard (SEALED-1, doc/SEALED.md): it selects its
+        // UDP tunnel, its route cache and its ciphers itself; the generic netlink it is keyed by
+        // is always in a kernel with a network
+        if (m.seal != null) try w.print("CONFIG_WIREGUARD=y\n", .{});
         if (t.net_device != null) {
             try w.print("CONFIG_VIRTIO_MENU=y\nCONFIG_VIRTIO=y\nCONFIG_VIRTIO_NET=y\n", .{});
             for (t.net_cfg) |l| try w.print("{s}\n", .{l});

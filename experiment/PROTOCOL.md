@@ -1,3 +1,56 @@
+# SEALED-1 — a sealing key and seal0, read back from the kernel (rungs 1 and 2 of doc/SEALED.md)
+
+The first of the Maqeen set's seven needs, sealing between two boxes,
+ordered first by STZ-OS-RULING-21 ("push, and go with the order as
+proposed", 2026-12-16). Designed in `doc/SEALED.md`: the pinned kernel's
+WireGuard (5,156 lines of C, one generic-netlink family), the plain wire
+later moved into a namespace no program sees.
+
+**Rung 1, the netlink client** (`src/netlink.zig`, 8c0270d). harb brought
+networks up with ioctl calls; WireGuard is made by route netlink
+(`RTM_NEWLINK` of kind `wireguard`) and keyed by generic netlink
+(`WG_CMD_SET_DEVICE`, read back by `WG_CMD_GET_DEVICE`). One fixed buffer,
+attributes padded to four, nests marked; no daemon. Its tests found two
+defects before any boot: closing a nest after the buffer overflowed wrote
+a length past its end (a panic, which in PID 1 stops the machine), and
+the kernel answers a dump with its parts and DONE and **no
+acknowledgement**, so the first loop waited for one -- the Linux suite sat
+for an hour and a half on a child blocked in a netlink receive, read with
+`ps` (`skb_wait_for_more_packets`) and ended by its pid. DONE ends a
+request now, and every netlink socket has a five-second receive limit, so
+a kernel that never answers costs a line, never PID 1. On Linux the test
+makes `seal0` in a network namespace of its own, keys it, and holds the
+public key the KERNEL derived to the one this program derives: 205/205,
+none skipped.
+
+**Rung 2, the key and the interface.** `SEAL "<path>"` on a hosted
+machine: a Curve25519 key PID 1 makes the first time and loads after, on a
+mount that keeps it, never the device key's file -- one key signs, the
+other agrees keys. `SEALED "<a.b.c.d/n>"` on a network: the sealed
+addresses, 8 to 30 bits, a network apart from the plain ADDRESS, one
+sealed link per machine; each needs the other. A64 and R281-R289,
+353/353; seven of the nine failed their first run for the author's
+reason -- the sample machines declared a network and granted none, so the
+court refused them before the rule each was about. The image derives
+`CONFIG_WIREGUARD` (it survived the configuration: "696 options on").
+PID 1, once the plain wire is up: the key, `seal0` made, keyed and read
+back, its address -- and only then the line. `machines/qemu_seal.machine`
+booted (a cache MISS, 267 s) and pinned at 14 lines after reading each:
+
+    boot: seal -- curve25519, custody a file at /data/seal.key --
+        created on this device, fingerprint KEY1
+    boot: seal lan -- seal0 10.66.10.1/24, the kernel holds this
+        device's sealing key, read back; 0 peer(s)
+
+Lesson 3's scoreboard moved to 353/353 in the same change, and the full
+court (with `learn --check` and `docs --check`) was run after the re-pin.
+
+Named seams: no peers yet (rung 3's other half: `SEAL` on a PEER,
+`SEAL_WITH`, the fleet's `SEALED` link); the plain wire is still in the
+machine's namespace (rung 4, the carrier); no mutant probe yet (rung 5's,
+with the scene); the kernel's WireGuard is not post-quantum (its
+pre-shared-key slot, a later rung).
+
 # CENTRALBLOCK-1 — a code line too wide in Central's block is named as Central's, not counted here
 
 Central reinstalled its block in CLAUDE.md on 2026-12-16 (committed here as

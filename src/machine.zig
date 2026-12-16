@@ -602,8 +602,19 @@ pub const Network = struct {
     /// MIRROR_FOR (a relay on the link can still read what is given: nothing here is encrypted). Needs a static ADDRESS
     /// (the address that is asked is not a lease) and an IDENTITY.
     mirror_server: ?u16 = null,
+    /// the sealed addresses this link's members speak on, and this machine's own one
+    /// (SEALED-1, doc/SEALED.md): the floor makes a WireGuard interface, `seal0`, with this
+    /// address and the machine's sealing key, and what the members say to each other goes
+    /// sealed through it. The plain ADDRESS stays the link's carrier. Needs a SEAL.
+    sealed: ?Sealed = null,
     rationale: []const u8,
 };
+
+/// A sealed address: the text as written, the address and its prefix.
+pub const Sealed = struct { text: []const u8, ip: u32, prefix: u6, line: usize };
+
+/// The UDP port every sealed link listens on: WireGuard's own, one number for the floor.
+pub const seal_port: u16 = 51820;
 
 /// Somebody else on this link, declared here by the machine that serves
 /// it: a hardware address (who asks), an address (what it is given), and
@@ -735,6 +746,11 @@ pub const Machine = struct {
     /// did, which is the world's to keep. Needs an IDENTITY to sign
     /// with and a persistent mount to survive on (JRN-1).
     journal: ?[]const u8,
+    /// where this machine keeps its SEALING key (SEALED-1, doc/SEALED.md): a Curve25519
+    /// private key made at first boot, like the device key, on a declared persistent
+    /// mount, and never leaving the box. A key of its own, apart from IDENTITY's: one key
+    /// signs and the other agrees keys, and a weakness in one use never reaches the other.
+    seal: ?[]const u8 = null,
     /// the battery-backed clock this machine HAS, as the hardware it is: a device path
     /// ("/dev/rtc0"). The floor has no date of its own and never claims one; a machine that
     /// has a clock and an IDENTITY can be a fleet's TIME AUTHORITY -- it reads the clock and
@@ -1005,12 +1021,12 @@ pub const Decl = struct {
 
 fn allowedClauses(kind: Kind) []const []const u8 {
     return switch (kind) {
-        .MACHINE => &.{ "PROFILE", "ARCH", "KERNEL", "LIBC", "BOARD", "CONSOLE", "SLOTS", "IDENTITY", "JOURNAL", "FORWARD", "CLOCK", "TIME_FROM", "TIME_KEY", "CORES", "MIRROR_OF", "MIRROR_FOR", "MIRROR_FROM", "MIRROR_KEY", "MIRROR_INTO", "MIRROR_EVERY" },
+        .MACHINE => &.{ "PROFILE", "ARCH", "KERNEL", "LIBC", "BOARD", "CONSOLE", "SLOTS", "IDENTITY", "JOURNAL", "SEAL", "FORWARD", "CLOCK", "TIME_FROM", "TIME_KEY", "CORES", "MIRROR_OF", "MIRROR_FOR", "MIRROR_FROM", "MIRROR_KEY", "MIRROR_INTO", "MIRROR_EVERY" },
         .SERVICE => &.{ "RUN", "RESTART", "AFTER", "NEEDS", "READY", "HEALTH", "MEMORY", "CPU", "TASKS", "USER", "SEES", "STATE", "PERIOD", "DEADLINE", "RUNTIME", "CORE", "PORTS", "JOBS", "LIMIT" },
         .CAPABILITY => &.{"GRANT"},
         .MOUNT => &.{ "AT", "FS", "DEVICE", "OPTIONS" },
         .PIN => &.{ "GPIO", "MODE" },
-        .NETWORK => &.{ "INTERFACE", "ADDRESS", "GATEWAY", "DNS", "EGRESS", "DOMAIN", "TIME_AUTHORITY", "MIRROR_SERVER" },
+        .NETWORK => &.{ "INTERFACE", "ADDRESS", "GATEWAY", "DNS", "EGRESS", "DOMAIN", "TIME_AUTHORITY", "MIRROR_SERVER", "SEALED" },
         .USER => &.{ "UID", "GID" },
         .PEER => &.{ "NETWORK", "HARDWARE", "ADDRESS" },
         .FLEET => &.{ "LINK", "LINKS", "TIME_AUTHORITY" },
@@ -1398,6 +1414,18 @@ pub fn declare(arena: Allocator, src: []const u8, refusal: *Refusal) Error!Machi
         if (!plainPath(path)) return ctx.refuse(c.line, "IDENTITY is an absolute path of plain names (\"/data/device.key\"), not '{s}': the court asks whether a world's directory holds it, and a spelling that reaches one file by two names (a '..', a trailing slash) would answer for the wrong one", .{path});
         identity = path;
     }
+    // SEAL -- where this device's sealing key lives (SEALED-1). Where it may live, and that a
+    // network uses it, is checked once the mounts and the networks are known.
+    var seal: ?[]const u8 = null;
+    var seal_line: usize = 0;
+    if (find(md, "SEAL")) |c| {
+        if (profile != .hosted) return ctx.refuse(c.line, "SEAL is a hosted machine's declaration; a machine of PROFILE {s} seals in its own substrate, and the floor builds no tunnel there", .{@tagName(profile)});
+        const path = try wantString(&ctx, c);
+        if (path.len == 0 or path[0] != '/' or !plainPath(path)) return ctx.refuse(c.line, "SEAL is the absolute path of plain names where this device's sealing key lives (\"/data/seal.key\"), not '{s}'", .{path});
+        if (identity) |key| if (std.mem.eql(u8, key, path)) return ctx.refuse(c.line, "SEAL {s} is the file IDENTITY names: one file, one key -- the sealing key agrees keys and the device key signs, and a key used both ways carries a weakness of one use into the other", .{path});
+        seal = path;
+        seal_line = c.line;
+    }
     var journal: ?[]const u8 = null;
     if (find(md, "JOURNAL")) |c| {
         if (profile != .hosted) return ctx.refuse(c.line, "JOURNAL is a hosted machine's declaration; a machine of PROFILE {s} keeps its record in its own substrate", .{@tagName(profile)});
@@ -1604,7 +1632,22 @@ pub fn declare(arena: Allocator, src: []const u8, refusal: *Refusal) Error!Machi
             if (port < 1024 or port > 65535) return ctx.refuse(c.line, "MIRROR_SERVER is the TCP port this machine gives a copy on, 1024 to 65535, not {d}", .{port});
             mirror_server = @intCast(port);
         }
-        try nets.append(arena, .{ .name = d.name, .line = d.line, .interface = iface, .address = address, .gateway = gateway, .egress = egress, .dns = try dns.toOwnedSlice(arena), .domain = domain, .time_authority = time_authority, .mirror_server = mirror_server, .rationale = d.rationale });
+        // SEALED -- the sealed addresses of this link (SEALED-1). That the machine has a SEAL is
+        // checked once every network is read, with the rule that only one link is sealed.
+        var sealed: ?Sealed = null;
+        if (find(d, "SEALED")) |c| {
+            const text = try wantString(&ctx, c);
+            const cidr = parseCidr(text) orelse return ctx.refuse(c.line, "SEALED is this machine's sealed address and its prefix (\"10.66.10.1/24\"), not '{s}'", .{text});
+            if (cidr.prefix < 8 or cidr.prefix > 30) return ctx.refuse(c.line, "SEALED {s} has a prefix of {d}: a sealed link is 8 to 30 bits of network, room for its members and no wider than a site", .{ text, cidr.prefix });
+            if (address == .static) {
+                const a = address.static;
+                const shorter: u6 = @min(a.prefix, cidr.prefix);
+                const mask: u32 = if (shorter == 0) 0 else ~@as(u32, 0) << @intCast(32 - @as(u32, shorter));
+                if (a.ip & mask == cidr.ip & mask) return ctx.refuse(c.line, "SEALED {s} and ADDRESS {s} are one network: the sealed addresses and the plain wire are two, or a program could not tell which one it is speaking on", .{ text, a.text });
+            }
+            sealed = .{ .text = text, .ip = cidr.ip, .prefix = cidr.prefix, .line = c.line };
+        }
+        try nets.append(arena, .{ .name = d.name, .line = d.line, .interface = iface, .address = address, .gateway = gateway, .egress = egress, .dns = try dns.toOwnedSlice(arena), .domain = domain, .time_authority = time_authority, .mirror_server = mirror_server, .sealed = sealed, .rationale = d.rationale });
     };
 
     // a loopback is a network the machine declares and not a way to anywhere:
@@ -2020,6 +2063,25 @@ pub fn declare(arena: Allocator, src: []const u8, refusal: *Refusal) Error!Machi
         }
         if (!kept) return ctx.refuse(md.line, "IDENTITY {s} is where the key lives, and no declared MOUNT keeps it: a key on a filesystem that dies with the power is a new device every morning", .{key});
     }
+    if (seal) |key| {
+        var kept = false;
+        for (mounts.items) |mt| {
+            if (mt.fs != .ext4 and mt.fs != .vfat) continue;
+            if (!std.mem.startsWith(u8, key, mt.at)) continue;
+            if (mt.at.len == 1 or key.len == mt.at.len or key[mt.at.len] == '/') kept = true;
+        }
+        if (!kept) return ctx.refuse(seal_line, "SEAL {s} is where the sealing key lives, and no declared MOUNT keeps it: a key that dies with the power is a box its peers no longer know", .{key});
+        if (journal) |rec| if (std.mem.eql(u8, rec, key)) return ctx.refuse(seal_line, "SEAL {s} is the file JOURNAL names: a key and a record are two files", .{key});
+    }
+    {
+        var first: ?*const Network = null;
+        for (nets.items) |*n| if (n.sealed) |sd| {
+            if (seal == null) return ctx.refuse(sd.line, "{s} is SEALED, and this machine declares no SEAL: a sealed link needs the key it is sealed with", .{n.name});
+            if (first) |f| return ctx.refuse(sd.line, "{s} is SEALED, and so is {s}: one sealed link per machine -- a second is a seam of doc/SEALED.md, not a declaration this floor keeps", .{ n.name, f.name });
+            first = n;
+        };
+        if (seal != null and first == null) return ctx.refuse(seal_line, "SEAL names a sealing key, and no NETWORK is SEALED: a key with nothing to seal is a promise nobody can see kept", .{});
+    }
     if (journal) |rec| {
         var kept = false;
         for (mounts.items) |mt| {
@@ -2291,6 +2353,7 @@ pub fn declare(arena: Allocator, src: []const u8, refusal: *Refusal) Error!Machi
         .console = console,
         .slots = slots,
         .identity = identity,
+        .seal = seal,
         .journal = journal,
         .clock = clock,
         .time_from = time_from,

@@ -1,0 +1,41 @@
+-- qemu_seal.machine -- a machine that holds a sealing key (SEALED-1, rung 2).
+--
+-- The first rung of the sealed link (doc/SEALED.md): the box makes its
+-- sealing key the first time it boots, keeps it on a disk that survives
+-- the power, and has the kernel's WireGuard make `seal0` with that key
+-- and the sealed address of its link. PID 1 says the key's fingerprint,
+-- then asks the kernel what seal0 holds, and says the link is sealed only
+-- when the public key the kernel derived is the one it derived itself.
+--
+-- It has no peers yet: who the other boxes are is the fleet's, a later
+-- rung. What this boot shows is the key, its custody, and the kernel
+-- holding it -- the floor of every sealed link after it.
+
+DEFINE MACHINE qemu_seal AS (
+  PROFILE hosted,
+  ARCH x86_64,
+  KERNEL linux,
+  CONSOLE "/dev/ttyS0",
+  SEAL "/data/seal.key"
+) RATIONALE "The smallest machine that seals: one sealing key, made once, kept where the power cannot take it, and held by the kernel"
+
+DEFINE CAPABILITY network AS (
+  GRANT yes
+) RATIONALE "The box has a wire, and a sealed link above it"
+
+DEFINE CAPABILITY filesystem AS (
+  GRANT yes
+) RATIONALE "The sealing key is a file, and the partition it lives on is declared"
+
+DEFINE MOUNT data AS (
+  AT "/data",
+  FS ext4,
+  DEVICE "/dev/vda",
+  OPTIONS [rw, noatime]
+) RATIONALE "Where the sealing key lives: a partition that survives the power, so the box's peers know it tomorrow"
+
+DEFINE NETWORK lan AS (
+  INTERFACE "eth0",
+  ADDRESS "10.0.2.15/24",
+  SEALED "10.66.10.1/24"
+) RATIONALE "The plain wire is the emulator's; the sealed addresses are the link's own, a network apart from it"

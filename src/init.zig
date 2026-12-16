@@ -35,6 +35,7 @@ const ports = @import("ports.zig");
 const work = @import("work.zig");
 const expect = @import("expect.zig");
 const journal = @import("journal.zig");
+const netlink = @import("netlink.zig");
 const mirrorserve = @import("mirrorserve.zig");
 const timeattest = @import("timeattest.zig");
 const timeserve = @import("timeserve.zig");
@@ -331,6 +332,92 @@ fn identityOf(m: *const machine.Machine, out: *std.Io.Writer) ?Identity {
         return null;
     }
     return .{ .pair = pair, .fingerprint = fingerprintOf(pair.public_key.toBytes()), .created = created };
+}
+
+/// The sealed link (SEALED-1, doc/SEALED.md rung 2): this device's sealing key, made the first
+/// time like the device key and kept in the file SEAL names, then `seal0` made by the kernel's
+/// WireGuard, keyed, and READ BACK -- the public key the kernel derives from what it was given
+/// must be the one this program derives, or the line is not said (NS-1, CON-1). The address
+/// comes last. A failure is said and the boot then differs from its expectation, so a trial
+/// holds. Peers are the fleet's, a later rung: this one makes the interface and holds the key.
+fn sealUp(m: *const machine.Machine, n: *const machine.Network, out: *std.Io.Writer) !bool {
+    const sd = n.sealed orelse return false;
+    const path = m.seal orelse return false;
+    const X = std.crypto.dh.X25519;
+    var secret: [X.secret_length]u8 = undefined;
+    // a whole key on the disk is this device's; anything else is a first boot (as identityOf)
+    var have = false;
+    if (std.fs.cwd().openFile(path, .{})) |f| {
+        defer f.close();
+        if (f.readAll(&secret)) |k| have = k == secret.len else |_| {}
+    } else |_| {}
+    const created = !have;
+    if (created) {
+        std.crypto.random.bytes(&secret);
+        if (std.fs.cwd().createFile(path, .{ .truncate = true, .mode = 0o600 })) |f| {
+            defer f.close();
+            f.writeAll(&secret) catch |e| {
+                try out.print("boot: seal -- the key could not be written to {s}: {s}\n", .{ path, @errorName(e) });
+                return false;
+            };
+            f.sync() catch {};
+        } else |e| {
+            try out.print("boot: seal -- {s} could not be created: {s}; this box has no sealing key it can keep\n", .{ path, @errorName(e) });
+            return false;
+        }
+    }
+    const public = X.recoverPublicKey(secret) catch |e| {
+        try out.print("boot: seal -- the key could not be derived: {s}\n", .{@errorName(e)});
+        return false;
+    };
+    try out.print("boot: seal -- curve25519, custody a file at {s} -- {s} on this device, fingerprint {s}\n", .{ path, if (created) "created" else "already", fingerprintOf(public) });
+
+    var route = netlink.Socket.open(std.os.linux.NETLINK.ROUTE) catch {
+        try out.print("boot: seal {s} -- no route netlink socket: the kernel has no netlink?\n", .{n.name});
+        return false;
+    };
+    defer route.close();
+    var msg = netlink.Msg{};
+    var got: ?[]const u8 = null;
+    route.request(try netlink.newLink(&msg, route.next(), expect.seal_iface, netlink.WG_GENL_NAME), &got) catch |e| {
+        try out.print("boot: seal {s} -- the kernel refused to make {s}: {s} (errno {d}); a kernel without WireGuard cannot seal\n", .{ n.name, expect.seal_iface, @errorName(e), -netlink.Socket.last_errno });
+        return false;
+    };
+    var gen = netlink.Socket.open(std.os.linux.NETLINK.GENERIC) catch {
+        try out.print("boot: seal {s} -- no generic netlink socket\n", .{n.name});
+        return false;
+    };
+    defer gen.close();
+    const family = netlink.familyOf(&gen, netlink.WG_GENL_NAME) catch |e| {
+        try out.print("boot: seal {s} -- the kernel has no wireguard family: {s}\n", .{ n.name, @errorName(e) });
+        return false;
+    };
+    gen.request(try netlink.setDevice(&msg, family, gen.next(), expect.seal_iface, secret, machine.seal_port, &.{}), &got) catch |e| {
+        try out.print("boot: seal {s} -- the kernel refused the key: {s} (errno {d})\n", .{ n.name, @errorName(e), -netlink.Socket.last_errno });
+        return false;
+    };
+    gen.request(try netlink.getDevice(&msg, family, gen.next(), expect.seal_iface), &got) catch |e| {
+        try out.print("boot: seal {s} -- the kernel would not say what {s} holds: {s}\n", .{ n.name, expect.seal_iface, @errorName(e) });
+        return false;
+    };
+    var dev = netlink.Device{};
+    const body = got orelse {
+        try out.print("boot: seal {s} -- the kernel said nothing of {s}\n", .{ n.name, expect.seal_iface });
+        return false;
+    };
+    if (body.len < 4) return false;
+    netlink.readDevice(body[4..], &dev) catch |e| {
+        try out.print("boot: seal {s} -- what the kernel said of {s} could not be read: {s}\n", .{ n.name, expect.seal_iface, @errorName(e) });
+        return false;
+    };
+    const held = dev.public_key orelse [_]u8{0} ** 32;
+    if (!std.mem.eql(u8, &held, &public) or dev.port != machine.seal_port) {
+        try out.print("boot: seal {s} -- {s} does not hold this device's sealing key, or not on port {d}: nothing is sealed\n", .{ n.name, expect.seal_iface, machine.seal_port });
+        return false;
+    }
+    if (!try netcfg.addressUp(expect.seal_iface, sd.ip, sd.prefix, out, "boot: ", n.name)) return false;
+    try out.print(expect.fmt_sealed, .{ n.name, expect.seal_iface, sd.text, dev.peers });
+    return true;
 }
 
 /// The machine's own record, written once per boot (JRN-1).
@@ -1339,6 +1426,8 @@ fn runLinux(gpa: std.mem.Allocator, p: plan.Plan, opts: Options, out: *std.Io.Wr
             }
             try out.flush();
             const up = try netcfg.bringUp(n, led.w(), "boot: ");
+            // the sealed link, once its plain wire is up (SEALED-1): the key, seal0, read back
+            if (up and n.sealed != null) _ = try sealUp(m, n, led.w());
             // the machine becomes its link's own server of names, if it
             // declared itself one (NAM-1). The two ports are taken HERE,
             // by PID 1, so that "this machine could not become the server

@@ -213,6 +213,24 @@ pub fn mirrorLines(w: *std.Io.Writer, m: *const machine.Machine) !bool {
 /// it IS derived, and says what a reader needs: the algorithm and the
 /// custody, never implied (MicroRing's law: the record names its
 /// algorithm rather than assuming one).
+/// The sealed link's interface (SEALED-1): one name, worded once.
+pub const seal_iface = "seal0";
+
+/// What PID 1 says once the kernel holds the sealing key and seal0 carries its address:
+/// network, interface, sealed address, peers. Worded ONCE (JDG-1).
+pub const fmt_sealed = "boot: seal {s} -- {s} {s}, the kernel holds this device's sealing key, read back; {d} peer(s)\n";
+
+/// The two lines of a sealed link: the key (its fingerprint is the device's own
+/// randomness, so the line ends in the wildcard, as the identity's does) and seal0, every
+/// word of which the declaration says. Peers are a later rung, so 0.
+pub fn sealLines(w: *std.Io.Writer, m: *const machine.Machine, n: *const machine.Network) !bool {
+    const sd = n.sealed orelse return false;
+    const path = m.seal orelse return false;
+    try w.print("boot: seal -- curve25519, custody a file at {s} -- *\n", .{path});
+    try w.print(fmt_sealed, .{ n.name, seal_iface, sd.text, @as(usize, 0) });
+    return true;
+}
+
 pub fn identityLine(w: *std.Io.Writer, m: *const machine.Machine) !bool {
     const path = m.identity orelse return false;
     try w.print("boot: identity -- ed25519, custody a file at {s} -- *\n", .{path});
@@ -563,6 +581,8 @@ pub fn derive(arena: std.mem.Allocator, p: plan.Plan, lens: Lens) ![]const u8 {
                 },
             }
             _ = try egressLine(w, n, "boot: ");
+            // the sealed link, once the plain wire is up (SEALED-1)
+            if (!lens.network_absent) _ = try sealLines(w, m, n);
             // a machine with no NIC behind the declared interface cannot
             // be that link's server: under the emulator's lens it says
             // nothing here, and that difference is the emulator's lack

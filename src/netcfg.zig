@@ -89,6 +89,39 @@ pub fn fmtIp(buf: []u8, ip: u32) []const u8 {
     return std.fmt.bufPrint(buf, "{d}.{d}.{d}.{d}", .{ ip >> 24 & 0xff, ip >> 16 & 0xff, ip >> 8 & 0xff, ip & 0xff }) catch "?";
 }
 
+/// An address, its netmask and up, on an interface that is not a declared NETWORK's own: a
+/// sealed link's `seal0` (SEALED-1). The same three ioctls the static path below makes, each
+/// refusal said. Returns true when the interface carries the address and is up.
+pub fn addressUp(iface: []const u8, ip: u32, plen: u6, out: *std.Io.Writer, prefix: []const u8, name: []const u8) !bool {
+    if (builtin.os.tag != .linux) return false;
+    const fd_rc = linux.socket(linux.AF.INET, linux.SOCK.DGRAM, 0);
+    if (errOf(fd_rc) != .SUCCESS) {
+        try out.print("{s}seal {s} -- {s}: no socket: {s}\n", .{ prefix, name, iface, @tagName(errOf(fd_rc)) });
+        return false;
+    }
+    const fd: i32 = @intCast(fd_rc);
+    defer _ = linux.close(fd);
+    var ifr = ifreqFor(iface);
+    ifr.ifru.addr = sockIn(ip, 0);
+    switch (errOf(linux.ioctl(fd, linux.SIOCSIFADDR, @intFromPtr(&ifr)))) {
+        .SUCCESS => {},
+        else => |e| {
+            try out.print("{s}seal {s} -- {s}: address refused: {s}\n", .{ prefix, name, iface, @tagName(e) });
+            return false;
+        },
+    }
+    const mask: u32 = if (plen == 0) 0 else ~@as(u32, 0) << @intCast(32 - @as(u8, plen));
+    ifr.ifru.netmask = sockIn(mask, 0);
+    switch (errOf(linux.ioctl(fd, linux.SIOCSIFNETMASK, @intFromPtr(&ifr)))) {
+        .SUCCESS => {},
+        else => |e| {
+            try out.print("{s}seal {s} -- {s}: netmask refused: {s}\n", .{ prefix, name, iface, @tagName(e) });
+            return false;
+        },
+    }
+    return setUp(fd, iface, out, prefix, name);
+}
+
 /// Bring one declared network up and narrate it. Returns true when the
 /// interface carries an address at the end.
 pub fn bringUp(n: *const machine.Network, out: *std.Io.Writer, prefix: []const u8) !bool {
