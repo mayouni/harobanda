@@ -1,6 +1,6 @@
 {
   "grammar": "fleet",
-  "version": "0.5",
+  "version": "0.6",
   "accepts": [
     {
       "id": "FA1",
@@ -368,6 +368,20 @@
           "copy": "depot>annex",
           "copy2": "depot2>annex2"
         }
+      }
+    },
+    {
+      "id": "FA22",
+      "name": "a sealed link: the core serves it and seals with the one Post the fleet enrols, and the Post seals with the core's own key at its own address",
+      "source": "DEFINE FLEET site AS (\n  LINK lan,\n  SEALED [lan]\n) RATIONALE \"x\"\nDEFINE MEMBER core AS (\n  DECLARATION \"core.machine\",\n  SEAL \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\"\n) RATIONALE \"x\"\nDEFINE MEMBER north AS (\n  DECLARATION \"north.machine\",\n  HARDWARE \"b8:27:eb:00:00:01\",\n  SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\"\n) RATIONALE \"x\"\n",
+      "files": {
+        "core.machine": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\", SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\") RATIONALE \"x\"\n",
+        "north.machine": "DEFINE MACHINE north AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS dhcp, SEALED \"10.66.10.20/24\", SEAL_WITH \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\", SEAL_AT \"192.168.10.1\") RATIONALE \"x\"\n"
+      },
+      "expect": {
+        "members": 2,
+        "link": "lan",
+        "routes": 0
       }
     }
   ],
@@ -1297,6 +1311,136 @@
         "annex.machine": "DEFINE MACHINE annex AS (PROFILE hosted, ARCH x86_64, KERNEL linux, IDENTITY \"/data/device.key\", MIRROR_FROM \"10.30.0.1:7400\", MIRROR_KEY \"c050c5637a44fa8629fff3cccce2300cb362a63d99d95fc54145266f4332445a\", MIRROR_INTO \"/data/copy\", MIRROR_EVERY 5) RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE CAPABILITY filesystem AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"10.30.0.2/24\") RATIONALE \"x\"\n"
       },
       "refusal": "takes a word"
+    },
+    {
+      "id": "FR94",
+      "name": "a seal is over a wire the fleet names",
+      "source": "DEFINE FLEET site AS (\n  LINK lan,\n  SEALED [yard]\n) RATIONALE \"x\"\nDEFINE MEMBER core AS (\n  DECLARATION \"core.machine\",\n  SEAL \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\"\n) RATIONALE \"x\"\nDEFINE MEMBER north AS (\n  DECLARATION \"north.machine\",\n  HARDWARE \"b8:27:eb:00:00:01\",\n  SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\"\n) RATIONALE \"x\"\n",
+      "files": {
+        "core.machine": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\", SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\") RATIONALE \"x\"\n",
+        "north.machine": "DEFINE MACHINE north AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS dhcp, SEALED \"10.66.10.20/24\", SEAL_WITH \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\", SEAL_AT \"192.168.10.1\") RATIONALE \"x\"\n"
+      },
+      "refusal": "declares no such link"
+    },
+    {
+      "id": "FR95",
+      "name": "a member on a sealed link that does not seal speaks in the clear",
+      "source": "DEFINE FLEET site AS (\n  LINK lan,\n  SEALED [lan]\n) RATIONALE \"x\"\nDEFINE MEMBER core AS (\n  DECLARATION \"core.machine\",\n  SEAL \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\"\n) RATIONALE \"x\"\nDEFINE MEMBER north AS (\n  DECLARATION \"north.machine\",\n  HARDWARE \"b8:27:eb:00:00:01\"\n) RATIONALE \"x\"\n",
+      "files": {
+        "core.machine": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\") RATIONALE \"x\"\n",
+        "north.machine": "DEFINE MACHINE north AS (PROFILE hosted, ARCH x86_64, KERNEL linux) RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS dhcp) RATIONALE \"x\"\n"
+      },
+      "refusal": "does not seal it"
+    },
+    {
+      "id": "FR96",
+      "name": "a seal nobody declared is one nobody checks",
+      "source": "DEFINE FLEET site AS (\n  LINK lan\n) RATIONALE \"x\"\nDEFINE MEMBER core AS (\n  DECLARATION \"core.machine\",\n  SEAL \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\"\n) RATIONALE \"x\"\nDEFINE MEMBER north AS (\n  DECLARATION \"north.machine\",\n  HARDWARE \"b8:27:eb:00:00:01\",\n  SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\"\n) RATIONALE \"x\"\n",
+      "files": {
+        "core.machine": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\", SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\") RATIONALE \"x\"\n",
+        "north.machine": "DEFINE MACHINE north AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS dhcp, SEALED \"10.66.10.20/24\", SEAL_WITH \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\", SEAL_AT \"192.168.10.1\") RATIONALE \"x\"\n"
+      },
+      "refusal": "does not declare lan SEALED"
+    },
+    {
+      "id": "FR97",
+      "name": "a key the box never makes is a key it never holds",
+      "source": "DEFINE FLEET site AS (\n  LINK lan,\n  SEALED [lan]\n) RATIONALE \"x\"\nDEFINE MEMBER core AS (\n  DECLARATION \"core.machine\",\n  SEAL \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\"\n) RATIONALE \"x\"\nDEFINE MEMBER north AS (\n  DECLARATION \"north.machine\",\n  HARDWARE \"b8:27:eb:00:00:01\",\n  SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\"\n) RATIONALE \"x\"\n",
+      "files": {
+        "core.machine": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\", SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\") RATIONALE \"x\"\n",
+        "north.machine": "DEFINE MACHINE north AS (PROFILE hosted, ARCH x86_64, KERNEL linux) RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS dhcp) RATIONALE \"x\"\n"
+      },
+      "refusal": "declares no SEAL"
+    },
+    {
+      "id": "FR98",
+      "name": "one sealing key, one box",
+      "source": "DEFINE FLEET site AS (\n  LINK lan,\n  SEALED [lan]\n) RATIONALE \"x\"\nDEFINE MEMBER core AS (\n  DECLARATION \"core.machine\",\n  SEAL \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\"\n) RATIONALE \"x\"\nDEFINE MEMBER north AS (\n  DECLARATION \"north.machine\",\n  HARDWARE \"b8:27:eb:00:00:01\",\n  SEAL \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\"\n) RATIONALE \"x\"\n",
+      "files": {
+        "core.machine": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\", SEAL \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\") RATIONALE \"x\"\n",
+        "north.machine": "DEFINE MACHINE north AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS dhcp, SEALED \"10.66.10.20/24\", SEAL_WITH \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\", SEAL_AT \"192.168.10.1\") RATIONALE \"x\"\n"
+      },
+      "refusal": "one key, one box"
+    },
+    {
+      "id": "FR99",
+      "name": "a device key and a sealing key are two keys",
+      "source": "DEFINE FLEET site AS (\n  LINK lan,\n  SEALED [lan]\n) RATIONALE \"x\"\nDEFINE MEMBER core AS (\n  DECLARATION \"core.machine\",\n  SEAL \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\"\n) RATIONALE \"x\"\nDEFINE MEMBER north AS (\n  DECLARATION \"north.machine\",\n  HARDWARE \"b8:27:eb:00:00:01\",\n  KEY \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n  SEAL \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n) RATIONALE \"x\"\n",
+      "files": {
+        "core.machine": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\", SEAL \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\") RATIONALE \"x\"\n",
+        "north.machine": "DEFINE MACHINE north AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS dhcp, SEALED \"10.66.10.20/24\", SEAL_WITH \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\", SEAL_AT \"192.168.10.1\") RATIONALE \"x\"\n"
+      },
+      "refusal": "one key signs and the other agrees keys"
+    },
+    {
+      "id": "FR100",
+      "name": "the server seals with every member the fleet enrols",
+      "source": "DEFINE FLEET site AS (\n  LINK lan,\n  SEALED [lan]\n) RATIONALE \"x\"\nDEFINE MEMBER core AS (\n  DECLARATION \"core.machine\",\n  SEAL \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\"\n) RATIONALE \"x\"\nDEFINE MEMBER north AS (\n  DECLARATION \"north.machine\",\n  HARDWARE \"b8:27:eb:00:00:01\",\n  SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\"\n) RATIONALE \"x\"\n",
+      "files": {
+        "core.machine": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\") RATIONALE \"x\"\n",
+        "north.machine": "DEFINE MACHINE north AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS dhcp, SEALED \"10.66.10.20/24\", SEAL_WITH \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\", SEAL_AT \"192.168.10.1\") RATIONALE \"x\"\n"
+      },
+      "refusal": "the server would not seal with it"
+    },
+    {
+      "id": "FR101",
+      "name": "the key a member seals with is its server's",
+      "source": "DEFINE FLEET site AS (\n  LINK lan,\n  SEALED [lan]\n) RATIONALE \"x\"\nDEFINE MEMBER core AS (\n  DECLARATION \"core.machine\",\n  SEAL \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\"\n) RATIONALE \"x\"\nDEFINE MEMBER north AS (\n  DECLARATION \"north.machine\",\n  HARDWARE \"b8:27:eb:00:00:01\",\n  SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\"\n) RATIONALE \"x\"\n",
+      "files": {
+        "core.machine": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\", SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\") RATIONALE \"x\"\n",
+        "north.machine": "DEFINE MACHINE north AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS dhcp, SEALED \"10.66.10.20/24\", SEAL_WITH \"5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e\", SEAL_AT \"192.168.10.1\") RATIONALE \"x\"\n"
+      },
+      "refusal": "is not the server's"
+    },
+    {
+      "id": "FR102",
+      "name": "a member looks for its server where the server is",
+      "source": "DEFINE FLEET site AS (\n  LINK lan,\n  SEALED [lan]\n) RATIONALE \"x\"\nDEFINE MEMBER core AS (\n  DECLARATION \"core.machine\",\n  SEAL \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\"\n) RATIONALE \"x\"\nDEFINE MEMBER north AS (\n  DECLARATION \"north.machine\",\n  HARDWARE \"b8:27:eb:00:00:01\",\n  SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\"\n) RATIONALE \"x\"\n",
+      "files": {
+        "core.machine": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\", SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\") RATIONALE \"x\"\n",
+        "north.machine": "DEFINE MACHINE north AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS dhcp, SEALED \"10.66.10.20/24\", SEAL_WITH \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\", SEAL_AT \"192.168.10.9\") RATIONALE \"x\"\n"
+      },
+      "refusal": "looks for its server at 192.168.10.9"
+    },
+    {
+      "id": "FR103",
+      "name": "a key the fleet cannot vouch for is a box nobody declared",
+      "source": "DEFINE FLEET site AS (\n  LINK lan,\n  SEALED [lan]\n) RATIONALE \"x\"\nDEFINE MEMBER core AS (\n  DECLARATION \"core.machine\",\n  SEAL \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\"\n) RATIONALE \"x\"\nDEFINE MEMBER north AS (\n  DECLARATION \"north.machine\",\n  HARDWARE \"b8:27:eb:00:00:01\"\n) RATIONALE \"x\"\n",
+      "files": {
+        "core.machine": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\", SEAL \"5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e\") RATIONALE \"x\"\n",
+        "north.machine": "DEFINE MACHINE north AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS dhcp, SEALED \"10.66.10.20/24\", SEAL_WITH \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\", SEAL_AT \"192.168.10.1\") RATIONALE \"x\"\n"
+      },
+      "refusal": "no member of this fleet is enrolled with it"
+    },
+    {
+      "id": "FR104",
+      "name": "a sealed link has a server",
+      "source": "DEFINE FLEET site AS (\n  LINK lan,\n  SEALED [lan]\n) RATIONALE \"x\"\nDEFINE MEMBER core AS (\n  DECLARATION \"core.machine\",\n  SEAL \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\"\n) RATIONALE \"x\"\nDEFINE MEMBER north AS (\n  DECLARATION \"north.machine\",\n  HARDWARE \"b8:27:eb:00:00:01\",\n  SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\"\n) RATIONALE \"x\"\n",
+      "files": {
+        "core.machine": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\n",
+        "north.machine": "DEFINE MACHINE north AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.20/24\", SEALED \"10.66.10.20/24\") RATIONALE \"x\"\n"
+      },
+      "refusal": "no member serves it"
+    },
+    {
+      "id": "FR105",
+      "name": "a box's sealed address ends as the plain address its server gives it",
+      "source": "DEFINE FLEET site AS (\n  LINK lan,\n  SEALED [lan]\n) RATIONALE \"x\"\nDEFINE MEMBER core AS (\n  DECLARATION \"core.machine\",\n  SEAL \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\"\n) RATIONALE \"x\"\nDEFINE MEMBER north AS (\n  DECLARATION \"north.machine\",\n  HARDWARE \"b8:27:eb:00:00:01\",\n  SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\"\n) RATIONALE \"x\"\n",
+      "files": {
+        "core.machine": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\", SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\") RATIONALE \"x\"\n",
+        "north.machine": "DEFINE MACHINE north AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS dhcp, SEALED \"10.66.10.30/24\", SEAL_WITH \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\", SEAL_AT \"192.168.10.1\") RATIONALE \"x\"\n"
+      },
+      "refusal": "ends otherwise"
+    },
+    {
+      "id": "FR106",
+      "name": "one sealed link is one network",
+      "source": "DEFINE FLEET site AS (\n  LINK lan,\n  SEALED [lan]\n) RATIONALE \"x\"\nDEFINE MEMBER core AS (\n  DECLARATION \"core.machine\",\n  SEAL \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\"\n) RATIONALE \"x\"\nDEFINE MEMBER north AS (\n  DECLARATION \"north.machine\",\n  HARDWARE \"b8:27:eb:00:00:01\",\n  SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\"\n) RATIONALE \"x\"\n",
+      "files": {
+        "core.machine": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\", SEAL \"0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a\") RATIONALE \"x\"\n",
+        "north.machine": "DEFINE MACHINE north AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vda\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS dhcp, SEALED \"10.77.10.20/24\", SEAL_WITH \"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\", SEAL_AT \"192.168.10.1\") RATIONALE \"x\"\n"
+      },
+      "refusal": "one sealed link is one network"
     }
   ]
 }

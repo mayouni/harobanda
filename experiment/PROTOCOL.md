@@ -62,6 +62,16 @@ rule alone (10.66.10.1 -> 10.66.10.15, the boot equal to the pin byte for
 byte). The fleet's half -- a SEALED link, enrolled sealing keys -- is
 next.
 
+*Amended 2026-12-17, the fleet's half (rung 3 complete).* Fleet v0.6:
+`SEALED [links]` and a MEMBER's `SEAL`, and `checkSeal` holding every
+machine's PEER keys, SEAL_WITH and SEAL_AT to what the fleet enrols, the
+sealed network one per link and each sealed address ending as the plain
+address the member has there (read off the server's PEER, by the enrolled
+HARDWARE, for a member that asks). FA22 and FR94-FR106, 128/128; FR99 was
+refused for the wrong reason before it was counted -- a sealing key that is
+no Ed25519 key, offered as a device KEY -- and enrols a valid one now.
+Lesson 3 quotes 128/128.
+
 # CENTRALBLOCK-1 — a code line too wide in Central's block is named as Central's, not counted here
 
 Central reinstalled its block in CLAUDE.md on 2026-12-16 (committed here as

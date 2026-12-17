@@ -1,4 +1,4 @@
-# fleet v0.5 — the grammar of a set of machines
+# fleet v0.6 — the grammar of a set of machines
 
 ## Why there is a second file and not a bigger one
 
@@ -29,6 +29,7 @@ declares a `FLEET` is refused by name, and a fleet file that declares a
 | `LINK` | ident | optional — the wire these machines share. Within one fleet, every member's `NETWORK` of this name is the same physical link, which is what makes the address checks mean anything. Without it a fleet is an estate and not a network, and only the identity checks apply |
 | `LINKS` | name list | optional (fleet v0.2, FWD-1) — several wires, where `LINK` names one: a `NETWORK` of any of these names, on any member, is that wire, and every per-link check below is made on each. `LINK x` and `LINKS [x]` mean one thing, and a fleet says it once (FR27); an empty list is not a declaration (FR28), and a link named twice is refused (FR29). A fleet that declares neither judges only the identity checks |
 | `TIME_AUTHORITY` | ident | optional (TIME-1, STZ-OS-RULING-07) — the ONE member whose word about the time this fleet takes: a member of this fleet (FR50), enrolled (FR51), whose machine answers the time on a link (FR52). A member that answers the time in a fleet that names no authority is refused (FR53), and so are two that answer (FR54). A fleet that declares none has records that are ORDERED and UNDATED, which is true, and refuses a member that asks somebody for the time (FR55) |
+| `SEALED` | name list | optional (fleet v0.6, SEALED-1, `doc/SEALED.md`) — the links whose members speak sealed: each a link this fleet declares (FR94). On a sealed link every member seals it (FR95) as one network (FR106), its sealed address ending as the plain address it has there (FR105); the link has a server (FR104), which seals with every member the fleet enrols with a SEAL (FR100) and with no key nobody enrols (FR103); each member names the server's own key (FR101) and address (FR102). A machine that seals a link the fleet does not declare SEALED is refused (FR96) |
 
 ### DEFINE MEMBER — one machine of the set
 
@@ -38,6 +39,7 @@ declares a `FLEET` is refused by name, and a fleet file that declares a
 | `KEY` | string | optional — the member's enrolled Ed25519 **public** key, 64 hex characters (FR6) |
 | `HARDWARE` | string | optional — which physical unit this member is, six pairs of hex (FR14). One device, one member (FR15) |
 | `TERRITORY` | ident | optional (fleet v0.4, TERR-1) — where this machine physically stands: a country, a site, written as a lower_snake name, one spelling for one place (FR71). The operator's word and never observed. It is what a `RESIDENCY` holds the member to when the member keeps a disk (FR69, FR70); in a fleet with no residency it is information the roll shows |
+| `SEAL` | string | optional (fleet v0.6, SEALED-1) — the member's enrolled SEALING public key, 64 lowercase hex, the half its `harb attest` prints beside the device key, enrolled by hand like it: only for a machine that declares a SEAL (FR97), one key one box (FR98), and never the member's device KEY (FR99: one key signs, the other agrees keys) |
 
 ### DEFINE RETIREMENT — a key a member USED to have (RET-1)
 

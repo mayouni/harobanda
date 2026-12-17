@@ -267,7 +267,7 @@ pub const lessons = [_]Lesson{
         .look = &.{
             "ok   pin -- declarative/machine/fixtures.json is the file declarative/machine/PINNING.md names (sha256 ...)",
             "366/366 -- 66 accepts, 300 rejects, 0 failures     (the machine grammar)",
-            "114/114 -- 21 accepts, 93 rejects, 0 failures        (the fleet grammar)",
+            "128/128 -- 22 accepts, 106 rejects, 0 failures     (the fleet grammar)",
             "learn -- 20 lessons: every path they name is present, ...",
             "",
             "Most of those cases are things the language REFUSES, and each one",

@@ -117,6 +117,11 @@ pub const Member = struct {
     /// tell a country -- so it is judged for what the fleet can hold it against
     /// (the residency), and named for what it is: a declaration.
     territory: ?[]const u8 = null,
+    /// the enrolled SEALING public key (SEALED-1): the one the device's `harb attest` prints beside its
+    /// device key, enrolled by hand like it (FLT-1). The link's server seals with this key, and the
+    /// court holds the server's PEER and the member's own SEAL_WITH to it.
+    seal: ?[32]u8 = null,
+    seal_text: ?[]const u8 = null,
     /// the fingerprint that key implies -- the same 16 hex the device
     /// prints on its own console, so the two can be compared by eye
     fingerprint: ?[16]u8,
@@ -269,6 +274,10 @@ pub const Fleet = struct {
     /// Null is a fleet that has no time, and whose records are ORDERED and UNDATED.
     time_authority: ?[]const u8 = null,
     time_line: usize = 0,
+    /// the links whose members speak sealed (SEALED-1): on such a link every member seals with the
+    /// link's server, and the court holds every key to the one the fleet enrols
+    sealed: []const []const u8 = &.{},
+    sealed_line: usize = 0,
     rationale: []const u8,
 
     pub fn member(self: Fleet, name: []const u8) ?Member {
@@ -436,6 +445,22 @@ pub fn declare(arena: Allocator, src: []const u8, resolver: Resolver, refusal: *
         var territory: ?[]const u8 = null;
         if (machine.find(d, "TERRITORY")) |c| territory = try machine.wantIdent(&ctx, c);
 
+        // the sealing key, enrolled (SEALED-1)
+        var seal: ?[32]u8 = null;
+        var seal_text: ?[]const u8 = null;
+        var seal_line: usize = 0;
+        if (machine.find(d, "SEAL")) |c| {
+            const t = try machine.wantString(&ctx, c);
+            var k: [32]u8 = undefined;
+            if (t.len != 64 or !machine.lowerHex(t)) return ctx.refuse(c.line, "SEAL is the member's sealing public key as 64 lowercase hex, the half its `harb attest` prints, not '{s}'", .{t});
+            _ = std.fmt.hexToBytes(&k, t) catch return ctx.refuse(c.line, "SEAL is the member's sealing public key as 64 lowercase hex, not '{s}'", .{t});
+            if (std.mem.allEqual(u8, &k, 0)) return ctx.refuse(c.line, "SEAL is all zeros, which is no key", .{});
+            if (key) |dk| if (std.mem.eql(u8, &dk.toBytes(), &k)) return ctx.refuse(c.line, "{s} enrols one key as its device KEY and its SEAL: one key signs and the other agrees keys, and a key used both ways carries a weakness of one use into the other", .{d.name});
+            seal = k;
+            seal_text = t;
+            seal_line = c.line;
+        }
+
         const text = resolver.read(path) orelse return ctx.refuse(d.line, "MEMBER {s} names {s}, which cannot be read from beside this fleet file", .{ d.name, path });
         var inner = Refusal{};
         const m = machine.declare(arena, text, &inner) catch |e| switch (e) {
@@ -446,6 +471,7 @@ pub fn declare(arena: Allocator, src: []const u8, resolver: Resolver, refusal: *
             else => return e,
         };
 
+        if (seal != null and m.seal == null) return ctx.refuse(seal_line, "{s} enrols a sealing key, and its machine {s} declares no SEAL: a key the box never makes is a key it never holds", .{ d.name, m.name });
         for (members.items) |e| {
             if (std.mem.eql(u8, e.declaration, path)) {
                 return ctx.refuse(d.line, "{s} is already {s}'s declaration: one declaration, one member, or the fleet counts one device twice", .{ path, e.name });
@@ -455,6 +481,9 @@ pub fn declare(arena: Allocator, src: []const u8, resolver: Resolver, refusal: *
             }
             if (key != null and e.key != null and sameKey(key.?, e.key.?)) {
                 return ctx.refuse(d.line, "this key is already {s}'s key: two members cannot be the same device, and a key that appears twice attributes one device's records to two", .{e.name});
+            }
+            if (seal != null and e.seal != null and std.mem.eql(u8, &seal.?, &e.seal.?)) {
+                return ctx.refuse(seal_line, "this sealing key is already {s}'s: one key, one box, or the seal cannot say which box spoke", .{e.name});
             }
             if (hardware != null and e.hardware != null and std.mem.eql(u8, &hardware.?, &e.hardware.?)) {
                 return ctx.refuse(d.line, "{s} is already {s}'s hardware: one device, one member", .{ hardware_text.?, e.name });
@@ -470,6 +499,8 @@ pub fn declare(arena: Allocator, src: []const u8, resolver: Resolver, refusal: *
             .hardware = hardware,
             .hardware_text = hardware_text,
             .territory = territory,
+            .seal = seal,
+            .seal_text = seal_text,
             .fingerprint = fingerprint,
             .machine = m,
             .rationale = d.rationale,
@@ -649,6 +680,22 @@ pub fn declare(arena: Allocator, src: []const u8, resolver: Resolver, refusal: *
         time_line = c.line;
     }
 
+    // ---- the sealed links (SEALED-1) ---------------------------------
+    var sealed_links: std.ArrayList([]const u8) = .{};
+    var sealed_line: usize = fd.line;
+    if (machine.find(fd, "SEALED")) |c| {
+        sealed_line = c.line;
+        for (try machine.wantNames(&ctx, c)) |nm| {
+            var known = false;
+            for (links.items) |l| if (std.mem.eql(u8, l, nm)) {
+                known = true;
+            };
+            if (!known) return ctx.refuse(c.line, "SEALED names {s}, and this fleet declares no such link: a seal is over a wire the fleet names", .{nm});
+            for (sealed_links.items) |e| if (std.mem.eql(u8, e, nm)) return ctx.refuse(c.line, "SEALED names {s} twice", .{nm});
+            try sealed_links.append(arena, nm);
+        }
+    }
+
     const f = Fleet{
         .name = fd.name,
         .line = fd.line,
@@ -661,6 +708,8 @@ pub fn declare(arena: Allocator, src: []const u8, resolver: Resolver, refusal: *
         .mirrors = try mirrors.toOwnedSlice(arena),
         .time_authority = time_authority,
         .time_line = time_line,
+        .sealed = try sealed_links.toOwnedSlice(arena),
+        .sealed_line = sealed_line,
         .rationale = fd.rationale,
     };
 
@@ -757,8 +806,79 @@ pub fn declare(arena: Allocator, src: []const u8, resolver: Resolver, refusal: *
     try checkTime(&ctx, f);
     try checkMirrors(&ctx, f);
     try checkResidency(&ctx, f);
+    try checkSeal(&ctx, f);
 
     return f;
+}
+
+// ---- the sealed links (SEALED-1) ------------------------------------
+
+fn isSealed(f: Fleet, wire: []const u8) bool {
+    for (f.sealed) |s| if (std.mem.eql(u8, s, wire)) return true;
+    return false;
+}
+
+/// What no single machine can judge of a sealed link: that every member on it seals, with the
+/// link's server and only through keys the fleet enrols; that the server seals with every
+/// enrolled member and with no key nobody enrolled; that each member names the server's own key
+/// and address; and that the sealed link is one network, each member's sealed address ending as
+/// the plain address it has there does.
+fn checkSeal(ctx: *machine.Ctx, f: Fleet) machine.Error!void {
+    // a seal the fleet never declared
+    for (f.members) |m| for (m.machine.networks) |n| if (n.sealed != null and !isSealed(f, n.name)) {
+        return ctx.refuse(m.line, "{s} seals {s}, and this fleet does not declare {s} SEALED: a seal nobody declared is one nobody checks", .{ m.name, n.name, n.name });
+    };
+    for (f.sealed) |wire| {
+        const server = f.serverOf(wire) orelse return ctx.refuse(f.sealed_line, "{s} is SEALED and no member serves it: a sealed link has a server, the box every other box on it seals with", .{wire});
+        const sn = linkOf(server.machine, wire).?;
+        const ss = sn.sealed orelse return ctx.refuse(server.line, "{s} serves {s}, which is SEALED, and its machine does not seal it", .{ server.name, wire });
+        const at = switch (sn.address) {
+            .static => |st| st,
+            .dhcp => unreachable, // a DOMAIN is refused a leased address by the machine court
+        };
+        const host: u32 = if (ss.prefix >= 32) 0 else (~@as(u32, 0)) >> @intCast(ss.prefix);
+        for (f.members) |m| {
+            if (std.mem.eql(u8, m.name, server.name)) continue;
+            const n = linkOf(m.machine, wire) orelse continue;
+            const ms = n.sealed orelse return ctx.refuse(m.line, "{s} is on {s}, which is SEALED, and its machine does not seal it: a member that does not seal speaks in the clear on a sealed link", .{ m.name, wire });
+            if (ms.prefix != ss.prefix or (ms.ip & ~host) != (ss.ip & ~host)) return ctx.refuse(m.line, "{s} seals {s} as {s}, and its server {s} as {s}: one sealed link is one network", .{ m.name, wire, ms.text, server.name, ss.text });
+            // the address the member has on the plain link: its own, or the one the server gives it
+            var plain: ?u32 = switch (n.address) {
+                .static => |st| st.ip,
+                .dhcp => null,
+            };
+            if (plain == null) if (m.hardware) |hw| for (server.machine.peers) |p| {
+                if (std.mem.eql(u8, p.network, wire) and std.mem.eql(u8, &p.hardware, &hw)) plain = p.ip;
+            };
+            if (plain) |pl| if ((ms.ip & host) != (pl & host)) return ctx.refuse(m.line, "{s} seals {s} as {s}, and its address there ends otherwise: a box's sealed address ends as its plain one does", .{ m.name, wire, ms.text });
+            // the member names the server's own key and address
+            if (n.seal_with) |sw| {
+                if (server.seal) |ks| if (!std.mem.eql(u8, &sw, &ks)) {
+                    const said = std.fmt.bytesToHex(sw, .lower);
+                    return ctx.refuse(m.line, "{s} seals with the key {s}, and its server {s} is enrolled with the sealing key {s}: the key it seals with is not the server's", .{ m.name, &said, server.name, server.seal_text.? });
+                };
+                if (n.seal_at.? != at.ip) return ctx.refuse(m.line, "{s} looks for its server at {d}.{d}.{d}.{d}, and {s} is at {s} on {s}", .{ m.name, n.seal_at.? >> 24, n.seal_at.? >> 16 & 0xff, n.seal_at.? >> 8 & 0xff, n.seal_at.? & 0xff, server.name, at.text, wire });
+            } else if (m.seal != null) {
+                return ctx.refuse(m.line, "{s} is enrolled with a sealing key, and its machine names no server to seal with on {s} (SEAL_WITH, SEAL_AT)", .{ m.name, wire });
+            }
+            // the server seals with every member the fleet enrols
+            if (m.seal) |k| {
+                var found = false;
+                for (server.machine.peers) |p| if (std.mem.eql(u8, p.network, wire)) if (p.seal) |pk| {
+                    if (std.mem.eql(u8, &pk, &k)) found = true;
+                };
+                if (!found) return ctx.refuse(m.line, "{s} is enrolled with the sealing key {s}, and its server {s} declares no PEER on {s} with it: the server would not seal with it", .{ m.name, m.seal_text.?, server.name, wire });
+            }
+        }
+        // ... and with no key nobody enrolls
+        for (server.machine.peers) |p| if (std.mem.eql(u8, p.network, wire)) if (p.seal) |pk| {
+            var held = false;
+            for (f.members) |m| if (m.seal) |k| {
+                if (std.mem.eql(u8, &k, &pk)) held = true;
+            };
+            if (!held) return ctx.refuse(server.line, "{s} seals with PEER {s}'s key on {s}, and no member of this fleet is enrolled with it: a key the fleet cannot vouch for is a box nobody declared", .{ server.name, p.name, wire });
+        };
+    }
 }
 
 // ---- the copies (MIR-1) ---------------------------------------------------

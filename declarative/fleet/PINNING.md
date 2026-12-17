@@ -1,14 +1,26 @@
-# fleet v0.5 — pinning and the conformance scoreboard
+# fleet v0.6 — pinning and the conformance scoreboard
 
 ## The pin
 
 `fixtures.json` sha256:
 
 ```
-64f81ce0edbf324c7dd4d9c6d46f2fdc9e390c2c91a5399dac2778d2e4e8a94f
+c6331556e34b4966ce91758d9108b7a5c3f6775d0ef9c377aa8db0f6b9b341ce
 ```
 
-(Before the mirror of 2026-10-19 (MIR-1, fleet v0.5):
+(Before the sealed link of 2026-12-17 (SEALED-1, rung 3):
+`64f81ce0edbf324c7dd4d9c6d46f2fdc9e390c2c91a5399dac2778d2e4e8a94f`,
+114/114; the widening added FA22 and FR94-FR106 -- `SEALED [links]` on
+the FLEET and `SEAL` on a MEMBER (the box's enrolled sealing key, never
+its device KEY, one key one box, only on a member whose machine makes
+one), and `checkSeal`: every member on a sealed link seals it, as one
+network, its sealed address ending as the plain address it has there; the
+link has a server; the server seals with every enrolled member and with
+no key nobody enrolls; each member names the server's own key and
+address. One case (FR99) was refused for the wrong reason before its first
+run was counted -- a sealing key that is no Ed25519 key, offered as a
+device KEY -- and enrols a valid one now.
+Before the mirror of 2026-10-19 (MIR-1, fleet v0.5):
 `097850a29eed81c4d385b0c15eee2df9f8599b3d1a66967119631e95b551e0cc`,
 89/89; the widening added FA17-FA21 and FR74-FR93 and gave the fleet its
 seventh kind, `MIRROR` -- the member that gives a directory of a world
@@ -78,7 +90,7 @@ grammar's own `PINNING.md` requires of itself.
 
 | runtime | how | conformance |
 |---|---|---|
-| Zig (`src/fleet.zig`) | `zig build court` / `harb court --fleet` | **114/114** — 21 accepts, 93 rejects (89/89 before MIRROR; 79/79 before RESIDENCY; 71/71 before FRONT; 32/32 before ROUTE; the first run of the ROUTE widening was 56/58, and the two it refused were MY fixtures, each for the wrong reason, so the court convicted its own author twice before it was green) |
+| Zig (`src/fleet.zig`) | `zig build court` / `harb court --fleet` | **128/128** — 22 accepts, 106 rejects (114/114 before the sealed link; 89/89 before MIRROR; 79/79 before RESIDENCY; 71/71 before FRONT; 32/32 before ROUTE; the first run of the ROUTE widening was 56/58, and the two it refused were MY fixtures, each for the wrong reason, so the court convicted its own author twice before it was green) |
 
 `zig build court` runs BOTH grammars: the machine fixtures first, the
 fleet fixtures after. One step, two courts, because a fleet is no better

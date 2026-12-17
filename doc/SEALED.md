@@ -193,3 +193,16 @@ thirteen green on their first run. `qemu_seal`'s sealed address moved to
 boot matched it byte for byte). What remains of rung 3 is the fleet's
 half: a `SEALED` link and each member's enrolled sealing key, held to the
 machines' PEER and `SEAL_WITH` lines.
+
+*Amended 2026-12-17, the fleet's half.* **Rung 3 is built.** Fleet v0.6:
+`SEALED [links]` on the FLEET and `SEAL` on a MEMBER, the box's enrolled
+sealing key, which is never its device KEY. `checkSeal` judges what no
+single machine can: every member on a sealed link seals it as one network,
+its sealed address ending as the plain address it has there -- its own,
+or for a box that asks, the one its server's PEER gives the hardware the
+fleet enrols; the link has a server, which seals with every member the
+fleet enrols with a key and with no key nobody enrols; and each member
+names the server's own enrolled key and its address. FA22, FR94-FR106,
+128/128. A device that is not yet enrolled is not refused (FLT-1: a
+member with no key is reported, never guessed at); the server simply does
+not seal with it until its key is in the fleet and in the server's PEER.
