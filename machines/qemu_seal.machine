@@ -37,5 +37,5 @@ DEFINE MOUNT data AS (
 DEFINE NETWORK lan AS (
   INTERFACE "eth0",
   ADDRESS "10.0.2.15/24",
-  SEALED "10.66.10.1/24"
+  SEALED "10.66.10.15/24"
 ) RATIONALE "The plain wire is the emulator's; the sealed addresses are the link's own, a network apart from it"

@@ -8,7 +8,7 @@ boot: grant network (effectful)
 boot: grant filesystem (effectful)
 boot: network lan -- eth0 up 10.0.2.15/24
 boot: seal -- curve25519, custody a file at /data/seal.key -- created on this device, fingerprint KEY1
-boot: seal lan -- seal0 10.66.10.1/24, the kernel holds this device's sealing key, read back; 0 peer(s)
+boot: seal lan -- seal0 10.66.10.15/24, the kernel holds this device's sealing key, read back; 0 peer(s)
 boot: judge -- the boot matches its expectation (/etc/expected, 11 lines)
 boot: every service has ended -- init has nothing left to keep alive
 boot: init halts the machine -- reboot(RESTART)

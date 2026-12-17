@@ -51,6 +51,17 @@ machine's namespace (rung 4, the carrier); no mutant probe yet (rung 5's,
 with the scene); the kernel's WireGuard is not post-quantum (its
 pre-shared-key slot, a later rung).
 
+*Amended 2026-12-17, later (rung 3, the machine's half).* `SEAL` on a PEER,
+`SEAL_WITH` and `SEAL_AT` on a NETWORK, and the twin rule -- the sealed
+link has the plain one's prefix and a box's sealed address ends as its
+plain one does -- in place of a second address per peer. PID 1 and the
+expectation share one derivation of the peers (`expect.sealPeers`), and
+PID 1 reads every peer's key back from the kernel. A65, A66, R290-R300,
+366/366, green on the first run; `qemu_seal` re-pinned by the address
+rule alone (10.66.10.1 -> 10.66.10.15, the boot equal to the pin byte for
+byte). The fleet's half -- a SEALED link, enrolled sealing keys -- is
+next.
+
 # CENTRALBLOCK-1 — a code line too wide in Central's block is named as Central's, not counted here
 
 Central reinstalled its block in CLAUDE.md on 2026-12-16 (committed here as

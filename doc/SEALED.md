@@ -175,3 +175,21 @@ with its sealed address, and the key read back from the kernel before
 the line is said. The grammar's half of rung 3 (the machine's clauses)
 came with it; what remains of rung 3 is the peers: `SEAL` on a PEER,
 `SEAL_WITH`, and the fleet's `SEALED` link and enrolled keys.
+
+*Amended 2026-12-17, later.* **Rung 3's machine half is built.** One
+rule replaced the second address section 4 had proposed for each peer:
+**a box's sealed address ends as its plain one does**, and the sealed
+link is the plain one's twin, the same prefix (R298, R299). A Post at
+192.168.10.20 is 10.66.10.20 on the sealed side, the court reads it off
+the plain address, and nobody writes it twice. The server gives each box
+it declares a sealing key (`SEAL` on a PEER, one key one box); any other
+box names its server's key and plain address (`SEAL_WITH`, `SEAL_AT`).
+PID 1 hands the kernel exactly the peers the expectation counts --
+`expect.sealPeers`, one derivation for both -- each reached at its plain
+address and speaking for its one sealed address, and reads every key back
+before it says the link is sealed. A65, A66, R290-R300, 366/366, all
+thirteen green on their first run. `qemu_seal`'s sealed address moved to
+10.66.10.15/24 under the new rule, and its pin by that rule alone (the
+boot matched it byte for byte). What remains of rung 3 is the fleet's
+half: a `SEALED` link and each member's enrolled sealing key, held to the
+machines' PEER and `SEAL_WITH` lines.

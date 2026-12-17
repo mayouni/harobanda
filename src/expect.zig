@@ -227,8 +227,30 @@ pub fn sealLines(w: *std.Io.Writer, m: *const machine.Machine, n: *const machine
     const sd = n.sealed orelse return false;
     const path = m.seal orelse return false;
     try w.print("boot: seal -- curve25519, custody a file at {s} -- *\n", .{path});
-    try w.print(fmt_sealed, .{ n.name, seal_iface, sd.text, @as(usize, 0) });
+    try w.print(fmt_sealed, .{ n.name, seal_iface, sd.text, sealPeers(m, n, &.{}) });
     return true;
+}
+
+/// The peers of a sealed link, and how many: on the link's server, every PEER of the link that
+/// gives a SEAL; on any other box, its server (SEAL_WITH at SEAL_AT). Each is reached at its
+/// plain address and speaks for one sealed address, the one that ends as its plain one does.
+/// ONE derivation, which PID 1 hands the kernel and the expectation counts (SEALED-1).
+pub const SealPeer = struct { key: [32]u8, at: u32, sealed: u32 };
+
+pub fn sealPeers(m: *const machine.Machine, n: *const machine.Network, out: []SealPeer) usize {
+    const sd = n.sealed orelse return 0;
+    const host: u32 = if (sd.prefix >= 32) 0 else (~@as(u32, 0)) >> @intCast(sd.prefix);
+    var k: usize = 0;
+    for (m.peers) |p| if (std.mem.eql(u8, p.network, n.name)) if (p.seal) |key| {
+        if (k < out.len) out[k] = .{ .key = key, .at = p.ip, .sealed = (sd.ip & ~host) | (p.ip & host) };
+        k += 1;
+    };
+    if (n.seal_with) |key| {
+        const at = n.seal_at.?;
+        if (k < out.len) out[k] = .{ .key = key, .at = at, .sealed = (sd.ip & ~host) | (at & host) };
+        k += 1;
+    }
+    return k;
 }
 
 pub fn identityLine(w: *std.Io.Writer, m: *const machine.Machine) !bool {

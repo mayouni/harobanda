@@ -1287,6 +1287,46 @@
           "lan": "10.66.10.1/24"
         }
       }
+    },
+    {
+      "id": "A65",
+      "name": "the server of a sealed link seals with every box it declares with a key: two Posts, each reached at its plain address",
+      "source": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\", SEAL \"1111111111111111111111111111111111111111111111111111111111111111\") RATIONALE \"x\"\nDEFINE PEER south AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:02\", ADDRESS \"192.168.10.21\", SEAL \"2222222222222222222222222222222222222222222222222222222222222222\") RATIONALE \"x\"\n",
+      "expect": {
+        "name": "core",
+        "counts": {
+          "services": 0,
+          "capabilities": 1,
+          "mounts": 1,
+          "pins": 0,
+          "networks": 1,
+          "users": 0
+        },
+        "seal": "/data/seal.key",
+        "sealed": {
+          "lan": "10.66.10.1/24"
+        }
+      }
+    },
+    {
+      "id": "A66",
+      "name": "a box that is not the server seals with its server: the server's key and its plain address, its own sealed address ending as its plain one does",
+      "source": "DEFINE MACHINE post AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.20/24\", SEALED \"10.66.10.20/24\", SEAL_WITH \"1111111111111111111111111111111111111111111111111111111111111111\", SEAL_AT \"192.168.10.1\") RATIONALE \"x\"\n",
+      "expect": {
+        "name": "post",
+        "counts": {
+          "services": 0,
+          "capabilities": 1,
+          "mounts": 1,
+          "pins": 0,
+          "networks": 1,
+          "users": 0
+        },
+        "seal": "/data/seal.key",
+        "sealed": {
+          "lan": "10.66.10.20/24"
+        }
+      }
     }
   ],
   "rejects": [
@@ -3023,6 +3063,72 @@
       "name": "one sealed link per machine",
       "source": "DEFINE MACHINE m AS (PROFILE hosted, ARCH x86_64, KERNEL linux, IDENTITY \"/data/device.key\", SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE NETWORK yard AS (INTERFACE \"eth1\", ADDRESS \"192.168.20.1/24\", SEALED \"10.66.20.1/24\") RATIONALE \"x\"\n",
       "refusal": "one sealed link per machine"
+    },
+    {
+      "id": "R290",
+      "name": "a peer's sealing key on a link that is not sealed has nothing to seal",
+      "source": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\") RATIONALE \"x\"\nDEFINE NETWORK yard AS (INTERFACE \"eth1\", ADDRESS \"192.168.20.1/24\", SEALED \"10.66.20.1/24\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\", SEAL \"1111111111111111111111111111111111111111111111111111111111111111\") RATIONALE \"x\"\n",
+      "refusal": "is not SEALED: a key with no sealed link"
+    },
+    {
+      "id": "R291",
+      "name": "a peer's sealing key is 64 lowercase hex",
+      "source": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\", SEAL \"not-a-key\") RATIONALE \"x\"\n",
+      "refusal": "SEAL on a PEER is that box's sealing public key as 64 lowercase hex"
+    },
+    {
+      "id": "R292",
+      "name": "one key, one box: two peers cannot give one sealing key",
+      "source": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\", SEAL \"1111111111111111111111111111111111111111111111111111111111111111\") RATIONALE \"x\"\nDEFINE PEER south AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:02\", ADDRESS \"192.168.10.21\", SEAL \"1111111111111111111111111111111111111111111111111111111111111111\") RATIONALE \"x\"\n",
+      "refusal": "one key, one box"
+    },
+    {
+      "id": "R293",
+      "name": "a server's key with nowhere to reach it",
+      "source": "DEFINE MACHINE post AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.20/24\", SEALED \"10.66.10.20/24\", SEAL_WITH \"1111111111111111111111111111111111111111111111111111111111111111\") RATIONALE \"x\"\n",
+      "refusal": "declares no SEAL_AT"
+    },
+    {
+      "id": "R294",
+      "name": "a place to reach with no key to seal what is sent there",
+      "source": "DEFINE MACHINE post AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.20/24\", SEALED \"10.66.10.20/24\", SEAL_AT \"192.168.10.1\") RATIONALE \"x\"\n",
+      "refusal": "declares no SEAL_WITH"
+    },
+    {
+      "id": "R295",
+      "name": "the server's place is an address",
+      "source": "DEFINE MACHINE post AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.20/24\", SEALED \"10.66.10.20/24\", SEAL_WITH \"1111111111111111111111111111111111111111111111111111111111111111\", SEAL_AT \"the core\") RATIONALE \"x\"\n",
+      "refusal": "SEAL_AT is the server's plain address"
+    },
+    {
+      "id": "R296",
+      "name": "a box seals with its server only on a sealed link",
+      "source": "DEFINE MACHINE post AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.20/24\", SEAL_WITH \"1111111111111111111111111111111111111111111111111111111111111111\", SEAL_AT \"192.168.10.1\") RATIONALE \"x\"\nDEFINE NETWORK yard AS (INTERFACE \"eth1\", ADDRESS \"192.168.20.20/24\", SEALED \"10.66.20.20/24\") RATIONALE \"x\"\n",
+      "refusal": "and is not SEALED"
+    },
+    {
+      "id": "R297",
+      "name": "the server of a link seals with its PEERs, never with a server of its own",
+      "source": "DEFINE MACHINE core AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", DOMAIN \"site\", SEALED \"10.66.10.1/24\", SEAL_WITH \"1111111111111111111111111111111111111111111111111111111111111111\", SEAL_AT \"192.168.10.9\") RATIONALE \"x\"\nDEFINE PEER north AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:01\", ADDRESS \"192.168.10.20\", SEAL \"1111111111111111111111111111111111111111111111111111111111111111\") RATIONALE \"x\"\nDEFINE PEER south AS (NETWORK lan, HARDWARE \"b8:27:eb:00:00:02\", ADDRESS \"192.168.10.21\", SEAL \"2222222222222222222222222222222222222222222222222222222222222222\") RATIONALE \"x\"\n",
+      "refusal": "is the server of its link (DOMAIN)"
+    },
+    {
+      "id": "R298",
+      "name": "the sealed link is the plain one's twin, the same size",
+      "source": "DEFINE MACHINE post AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.20/24\", SEALED \"10.66.10.20/16\") RATIONALE \"x\"\n",
+      "refusal": "the same size"
+    },
+    {
+      "id": "R299",
+      "name": "a box's sealed address ends as its plain one does",
+      "source": "DEFINE MACHINE post AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.20/24\", SEALED \"10.66.10.21/24\") RATIONALE \"x\"\n",
+      "refusal": "end differently"
+    },
+    {
+      "id": "R300",
+      "name": "the server of a link is on it",
+      "source": "DEFINE MACHINE post AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.20/24\", SEALED \"10.66.10.20/24\", SEAL_WITH \"1111111111111111111111111111111111111111111111111111111111111111\", SEAL_AT \"192.168.99.1\") RATIONALE \"x\"\n",
+      "refusal": "the server of a link is on it"
     }
   ]
 }

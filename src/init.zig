@@ -392,7 +392,22 @@ fn sealUp(m: *const machine.Machine, n: *const machine.Network, out: *std.Io.Wri
         try out.print("boot: seal {s} -- the kernel has no wireguard family: {s}\n", .{ n.name, @errorName(e) });
         return false;
     };
-    gen.request(try netlink.setDevice(&msg, family, gen.next(), expect.seal_iface, secret, machine.seal_port, &.{}), &got) catch |e| {
+    // the peers: one derivation, the expectation's own (expect.sealPeers)
+    var sp: [16]expect.SealPeer = undefined;
+    const want = expect.sealPeers(m, n, &sp);
+    if (want > sp.len) {
+        try out.print("boot: seal {s} -- {d} peers, and a box seals with at most {d}\n", .{ n.name, want, sp.len });
+        return false;
+    }
+    var wg_peers: [16]netlink.Peer = undefined;
+    for (sp[0..want], 0..) |p, i| wg_peers[i] = .{
+        .public_key = p.key,
+        .endpoint = .{ @intCast(p.at >> 24), @intCast(p.at >> 16 & 0xff), @intCast(p.at >> 8 & 0xff), @intCast(p.at & 0xff) },
+        .port = machine.seal_port,
+        .allowed = .{ @intCast(p.sealed >> 24), @intCast(p.sealed >> 16 & 0xff), @intCast(p.sealed >> 8 & 0xff), @intCast(p.sealed & 0xff) },
+        .cidr = 32,
+    };
+    gen.request(try netlink.setDevice(&msg, family, gen.next(), expect.seal_iface, secret, machine.seal_port, wg_peers[0..want]), &got) catch |e| {
         try out.print("boot: seal {s} -- the kernel refused the key: {s} (errno {d})\n", .{ n.name, @errorName(e), -netlink.Socket.last_errno });
         return false;
     };
@@ -411,6 +426,19 @@ fn sealUp(m: *const machine.Machine, n: *const machine.Network, out: *std.Io.Wri
         return false;
     };
     const held = dev.public_key orelse [_]u8{0} ** 32;
+    // every declared peer's key is one the kernel says it holds, and it holds no other
+    var all = dev.peers == want;
+    for (sp[0..want]) |p| {
+        var found = false;
+        for (dev.peer_keys[0..@min(dev.peers, dev.peer_keys.len)]) |k| if (std.mem.eql(u8, &k, &p.key)) {
+            found = true;
+        };
+        all = all and found;
+    }
+    if (!all) {
+        try out.print("boot: seal {s} -- {s} holds {d} peer(s), and {d} were declared, or not the declared ones: nothing is sealed\n", .{ n.name, expect.seal_iface, dev.peers, want });
+        return false;
+    }
     if (!std.mem.eql(u8, &held, &public) or dev.port != machine.seal_port) {
         try out.print("boot: seal {s} -- {s} does not hold this device's sealing key, or not on port {d}: nothing is sealed\n", .{ n.name, expect.seal_iface, machine.seal_port });
         return false;

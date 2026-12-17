@@ -607,6 +607,11 @@ pub const Network = struct {
     /// address and the machine's sealing key, and what the members say to each other goes
     /// sealed through it. The plain ADDRESS stays the link's carrier. Needs a SEAL.
     sealed: ?Sealed = null,
+    /// on a SEALED link this machine does not serve: the sealing public key of the link's server
+    /// and its plain address (SEALED-1). The one peer this machine seals with; the server's sealed
+    /// address ends as its plain one does.
+    seal_with: ?[32]u8 = null,
+    seal_at: ?u32 = null,
     rationale: []const u8,
 };
 
@@ -634,6 +639,10 @@ pub const Peer = struct {
     hardware_text: []const u8,
     ip: u32,
     address: []const u8,
+    /// the peer's SEALING public key, on a SEALED link (SEALED-1): this machine, the link's
+    /// server, seals what it says to the peer with it, at the peer's plain ADDRESS, and takes
+    /// from it only what comes from the peer's sealed address -- which ends as its plain one does
+    seal: ?[32]u8 = null,
     rationale: []const u8,
 };
 
@@ -1026,9 +1035,9 @@ fn allowedClauses(kind: Kind) []const []const u8 {
         .CAPABILITY => &.{"GRANT"},
         .MOUNT => &.{ "AT", "FS", "DEVICE", "OPTIONS" },
         .PIN => &.{ "GPIO", "MODE" },
-        .NETWORK => &.{ "INTERFACE", "ADDRESS", "GATEWAY", "DNS", "EGRESS", "DOMAIN", "TIME_AUTHORITY", "MIRROR_SERVER", "SEALED" },
+        .NETWORK => &.{ "INTERFACE", "ADDRESS", "GATEWAY", "DNS", "EGRESS", "DOMAIN", "TIME_AUTHORITY", "MIRROR_SERVER", "SEALED", "SEAL_WITH", "SEAL_AT" },
         .USER => &.{ "UID", "GID" },
-        .PEER => &.{ "NETWORK", "HARDWARE", "ADDRESS" },
+        .PEER => &.{ "NETWORK", "HARDWARE", "ADDRESS", "SEAL" },
         .FLEET => &.{ "LINK", "LINKS", "TIME_AUTHORITY" },
         .MEMBER => &.{ "DECLARATION", "KEY", "HARDWARE", "TERRITORY" },
         .RETIREMENT => &.{ "MEMBER", "KEY", "THROUGH" },
@@ -1645,9 +1654,43 @@ pub fn declare(arena: Allocator, src: []const u8, refusal: *Refusal) Error!Machi
                 const mask: u32 = if (shorter == 0) 0 else ~@as(u32, 0) << @intCast(32 - @as(u32, shorter));
                 if (a.ip & mask == cidr.ip & mask) return ctx.refuse(c.line, "SEALED {s} and ADDRESS {s} are one network: the sealed addresses and the plain wire are two, or a program could not tell which one it is speaking on", .{ text, a.text });
             }
+            if (address == .static) {
+                // a box's sealed address ends as its plain one does: the court can read every member's
+                // sealed address off its plain one, and nobody declares an address twice
+                const a = address.static;
+                if (a.prefix != cidr.prefix) return ctx.refuse(c.line, "SEALED {s} has a prefix of {d} and ADDRESS {s} one of {d}: the sealed link is the plain one's twin, the same size, so that a box's sealed address ends as its plain one does", .{ text, cidr.prefix, a.text, a.prefix });
+                const host: u32 = if (cidr.prefix >= 32) 0 else (~@as(u32, 0)) >> @intCast(cidr.prefix);
+                if (a.ip & host != cidr.ip & host) return ctx.refuse(c.line, "SEALED {s} and ADDRESS {s} end differently: a box's sealed address ends as its plain one does, so its peers can name it without a second address", .{ text, a.text });
+            }
             sealed = .{ .text = text, .ip = cidr.ip, .prefix = cidr.prefix, .line = c.line };
         }
-        try nets.append(arena, .{ .name = d.name, .line = d.line, .interface = iface, .address = address, .gateway = gateway, .egress = egress, .dns = try dns.toOwnedSlice(arena), .domain = domain, .time_authority = time_authority, .mirror_server = mirror_server, .sealed = sealed, .rationale = d.rationale });
+        var seal_with: ?[32]u8 = null;
+        var seal_at: ?u32 = null;
+        const sw_c = find(d, "SEAL_WITH");
+        const sa_c = find(d, "SEAL_AT");
+        if (sw_c != null or sa_c != null) {
+            const anchor = sw_c orelse sa_c.?;
+            if (sealed == null) return ctx.refuse(anchor.line, "{s} names the server it seals with, and is not SEALED: a box seals with its server only on a sealed link", .{d.name});
+            if (domain != null) return ctx.refuse(anchor.line, "{s} is the server of its link (DOMAIN), and names a server to seal with: the server seals with every box it declares a PEER with a SEAL, and with no other", .{d.name});
+            const sw = sw_c orelse return ctx.refuse(sa_c.?.line, "SEAL_AT is where the link's server is, and {s} declares no SEAL_WITH: whose key would seal what is sent there?", .{d.name});
+            const sa = sa_c orelse return ctx.refuse(sw.line, "SEAL_WITH is the link's server's sealing key, and {s} declares no SEAL_AT: where is the server?", .{d.name});
+            const kt = try wantString(&ctx, sw);
+            var key: [32]u8 = undefined;
+            if (kt.len != 64 or !lowerHex(kt)) return ctx.refuse(sw.line, "SEAL_WITH is the server's sealing public key as 64 lowercase hex, not '{s}'", .{kt});
+            _ = std.fmt.hexToBytes(&key, kt) catch return ctx.refuse(sw.line, "SEAL_WITH is the server's sealing public key as 64 lowercase hex, not '{s}'", .{kt});
+            if (std.mem.allEqual(u8, &key, 0)) return ctx.refuse(sw.line, "SEAL_WITH is all zeros, which is no key", .{});
+            const at_text = try wantString(&ctx, sa);
+            const at = parseIpv4(at_text) orelse return ctx.refuse(sa.line, "SEAL_AT is the server's plain address (a.b.c.d), not '{s}'", .{at_text});
+            if (address == .static) {
+                const a = address.static;
+                const mask: u32 = if (a.prefix == 0) 0 else ~@as(u32, 0) << @intCast(32 - @as(u32, a.prefix));
+                if (at & mask != a.ip & mask) return ctx.refuse(sa.line, "SEAL_AT {s} is not on {s} ({s}): the server of a link is on it", .{ at_text, d.name, a.text });
+                if (at == a.ip) return ctx.refuse(sa.line, "SEAL_AT {s} is this machine's own address: a box does not seal with itself", .{at_text});
+            }
+            seal_with = key;
+            seal_at = at;
+        }
+        try nets.append(arena, .{ .name = d.name, .line = d.line, .interface = iface, .address = address, .gateway = gateway, .egress = egress, .dns = try dns.toOwnedSlice(arena), .domain = domain, .time_authority = time_authority, .mirror_server = mirror_server, .sealed = sealed, .seal_with = seal_with, .seal_at = seal_at, .rationale = d.rationale });
     };
 
     // a loopback is a network the machine declares and not a way to anywhere:
@@ -1708,7 +1751,19 @@ pub fn declare(arena: Allocator, src: []const u8, refusal: *Refusal) Error!Machi
             if (std.mem.eql(u8, e.hardware_text, hw_text)) return ctx.refuse(hw_c.line, "{s} is already {s}'s hardware: one device, one name", .{ hw_text, e.name });
             if (std.mem.eql(u8, e.name, d.name)) return ctx.refuse(d.line, "{s}.{s} is already declared: one name, one peer", .{ d.name, dom });
         }
-        try peers.append(arena, .{ .name = d.name, .line = d.line, .network = nname, .hardware = mac, .hardware_text = hw_text, .ip = ip, .address = atext, .rationale = d.rationale });
+        var seal_key: ?[32]u8 = null;
+        if (find(d, "SEAL")) |sc| {
+            if (net.sealed == null) return ctx.refuse(sc.line, "PEER {s} gives a sealing key, and {s} is not SEALED: a key with no sealed link to use it on", .{ d.name, nname });
+            const kt = try wantString(&ctx, sc);
+            var key: [32]u8 = undefined;
+            if (kt.len != 64 or !lowerHex(kt)) return ctx.refuse(sc.line, "SEAL on a PEER is that box's sealing public key as 64 lowercase hex, not '{s}'", .{kt});
+            _ = std.fmt.hexToBytes(&key, kt) catch return ctx.refuse(sc.line, "SEAL on a PEER is that box's sealing public key as 64 lowercase hex, not '{s}'", .{kt});
+            if (std.mem.allEqual(u8, &key, 0)) return ctx.refuse(sc.line, "SEAL on PEER {s} is all zeros, which is no key", .{d.name});
+            for (peers.items) |e| if (e.seal) |k| if (std.mem.eql(u8, &k, &key))
+                return ctx.refuse(sc.line, "PEER {s} and PEER {s} give one sealing key: one key, one box, or the seal cannot say which box spoke", .{ e.name, d.name });
+            seal_key = key;
+        }
+        try peers.append(arena, .{ .name = d.name, .line = d.line, .network = nname, .hardware = mac, .hardware_text = hw_text, .ip = ip, .address = atext, .seal = seal_key, .rationale = d.rationale });
     };
 
     // services
