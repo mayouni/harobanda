@@ -786,6 +786,33 @@ pub fn main() !u8 {
         }
         return 0;
     }
+    if (std.mem.eql(u8, verb, "seal")) {
+        // A sealing key's public half (SEALED-1): what a box's SEAL is enrolled as in the fleet,
+        // and what the link's server names on its PEER. Read from the key's file, printed as the
+        // 64 lowercase hex the grammars take; the private half is read and never printed.
+        if (args.len != 4 or !std.mem.eql(u8, args[2], "pub")) {
+            try out.print("harb: seal pub <keyfile> prints the public half of a sealing key\n", .{});
+            return 1;
+        }
+        var secret: [32]u8 = undefined;
+        const f = std.fs.cwd().openFile(args[3], .{}) catch |e| {
+            try out.print("seal: {s} cannot be read: {s}\n", .{ args[3], @errorName(e) });
+            return 1;
+        };
+        defer f.close();
+        const n = f.readAll(&secret) catch 0;
+        if (n != secret.len) {
+            try out.print("seal: {s} is not a sealing key: 32 bytes, and it holds {d}\n", .{ args[3], n });
+            return 1;
+        }
+        const public = std.crypto.dh.X25519.recoverPublicKey(secret) catch |e| {
+            try out.print("seal: no public half: {s}\n", .{@errorName(e)});
+            return 1;
+        };
+        const hex = std.fmt.bytesToHex(public, .lower);
+        try out.print("{s}\n", .{&hex});
+        return 0;
+    }
     if (std.mem.eql(u8, verb, "ask")) {
         // The witness of the NAMES seat, and the whole point of it: a
         // device that was told nothing but its own address asks the

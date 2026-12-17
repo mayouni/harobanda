@@ -1,0 +1,49 @@
+-- seal_core.machine -- the server of a sealed link (SEALED-1, rung 5).
+--
+-- The main box of a set on one site: it hands out the plain addresses of
+-- its link, and it seals with every box it declares with a sealing key.
+-- Its plain wire is in the carrier; its programs, and its names, are on
+-- the sealed side.
+--
+-- The key on its PEER below is a PLACEHOLDER (0a...). The scene
+-- (experiment/os15_sealed.sh) makes each box's sealing key at every
+-- run and writes the run's public halves into copies of this file and of
+-- machines/seal_site.fleet, as the front's scene enrols the root it makes
+-- (FRONT-2): a repository cannot know a key made at each run.
+
+DEFINE MACHINE seal_core AS (
+  PROFILE hosted,
+  ARCH x86_64,
+  KERNEL linux,
+  CONSOLE "/dev/ttyS0",
+  SEAL "/data/seal.key"
+) RATIONALE "The main box of a sealed link: it serves the link's addresses on the plain wire and its names on the sealed one"
+
+DEFINE CAPABILITY network AS (
+  GRANT yes
+) RATIONALE "The box has a wire, and a sealed link above it"
+
+DEFINE CAPABILITY filesystem AS (
+  GRANT yes
+) RATIONALE "The sealing key is a file, and the partition it lives on is declared"
+
+DEFINE MOUNT data AS (
+  AT "/data",
+  FS ext4,
+  DEVICE "/dev/vda",
+  OPTIONS [rw, noatime]
+) RATIONALE "Where the sealing key lives"
+
+DEFINE NETWORK lan AS (
+  INTERFACE "eth0",
+  ADDRESS "192.168.10.1/24",
+  DOMAIN "site",
+  SEALED "10.66.10.1/24"
+) RATIONALE "The site's link: its plain addresses are this box's to give, and its sealed ones end as the plain ones do"
+
+DEFINE PEER post AS (
+  NETWORK lan,
+  HARDWARE "52:54:00:12:34:61",
+  ADDRESS "192.168.10.20",
+  SEAL "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+) RATIONALE "The small box: its plain address on the link, and the key it seals with (a placeholder the scene replaces)"

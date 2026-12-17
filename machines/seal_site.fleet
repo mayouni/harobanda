@@ -1,0 +1,24 @@
+-- seal_site.fleet -- a set on one site, its link sealed (SEALED-1, rung 5).
+--
+-- Two members: the main box, which serves the link, and a small box. The
+-- SEAL lines are PLACEHOLDERS; the scene (experiment/os15_sealed.sh)
+-- writes the public halves of the keys it made into a copy of this file,
+-- beside copies of the two machine files, and the court judges the copy
+-- before any box boots.
+
+DEFINE FLEET seal_site AS (
+  LINK lan,
+  SEALED [lan]
+) RATIONALE "One site, one link, and every word on it between the boxes sealed"
+
+DEFINE MEMBER core AS (
+  DECLARATION "seal_core.machine",
+  HARDWARE "52:54:00:12:34:51",
+  SEAL "c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0"
+) RATIONALE "The main box: it serves the link, and every box on it seals with this key"
+
+DEFINE MEMBER post AS (
+  DECLARATION "seal_post.machine",
+  HARDWARE "52:54:00:12:34:61",
+  SEAL "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+) RATIONALE "The small box: the main box gives it its address and seals with this key"

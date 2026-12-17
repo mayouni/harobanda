@@ -85,6 +85,49 @@ rung). R301-R306 refuse what the hidden wire cannot carry yet, each a
 seam; 372/372. Host tests, the cross build and the Linux suite (with the
 move of `seal0` between namespaces) green; `qemu_seal` pinned at 23 lines.
 
+*Amended 2026-12-17, rung 5 (the scene).* `experiment/os15_sealed.sh`: a
+main box (`machines/seal_core.machine`, the link's server) and a small box
+(`machines/seal_post.machine`) set by `machines/seal_site.fleet`, booted on
+one wire with the main box's side recorded (QEMU's `filter-dump`). The keys
+are made at every run, seeded on each disk before its first boot
+(`experiment/seal_seed.sh`, read back), and their public halves (`harb seal
+pub`, a new verb) written into COPIES of the three files, which the fleet
+court judges before anything boots; the committed files carry placeholders
+and are judged as they stand. Round one: the small box's lease names the
+resolver at the main box's sealed address; its own name comes back as its
+sealed address, answered from 10.66.10.1; a name nobody declared is
+answered "no such name" by the same sealed server; a program has no route
+to the main box's plain address. Round two, the same box with a key nobody
+enrolled: a plain lease, and no answer. Both recordings (read by
+`experiment/wire_read.py`): no DNS packet crossed the wire, the sealed
+tunnel carried packets, and neither asked name is anywhere on it, neither
+as DNS writes it nor as text. Pinned at 85 lines; a second run with three
+new keys matched it line for line.
+
+**The scene found a defect of rung 4 that no single box could show**: on a
+sealed link the main box did not record that it served the link's names,
+so PID 1 halted after its verdict and its names server with it -- the small
+box asked for a lease and nobody answered. `qemu_seal` serves no link, so
+its pin could not see it. The sealed branch now records the service as the
+plain one does. And two of the scene's own first guesses were wrong: its
+Perl line did not compile (a `/` in `//=` inside `s///`), and its first
+witness asked `core.site`, which is no name on the link (the main box's own
+name is the domain, `site`).
+
+**The probe** (`experiment/seal_probe.sh`): in a scratch copy, the
+production scene first, then four things put wrong one at a time, each
+convicted on its own line -- m1 the kernel handed no peers (`seal0 holds 0
+peer(s), and 1 were declared`), m2 names answered with plain addresses
+(`post.site -- 192.168.10.20`), m3 the lease naming the plain resolver
+(`dns [192.168.10.1]`), m4 no carrier (`reach 192.168.10.1 -- a route
+exists`). The first m2 removed the whole sealed mapping, which also made
+the resolver plain: convicted, and not on its line; the probe's expectation
+was wrong, and the mutation was narrowed to the answer alone.
+
+Named seams: two boxes; a non-IP carrier; the pre-shared key for
+post-quantum strength; the time, the copy and a way out through the seal
+(R301-R306); and the Maqeen sample (rung 6).
+
 # CENTRALBLOCK-1 — a code line too wide in Central's block is named as Central's, not counted here
 
 Central reinstalled its block in CLAUDE.md on 2026-12-16 (committed here as

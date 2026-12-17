@@ -834,6 +834,22 @@ wsl -d Ubuntu -- bash `
 wsl -d Ubuntu -- bash `
   /mnt/d/GitHub/harobanda/experiment/os2_image.sh qemu_seal
 
+# the sealed link between two boxes (SEALED-1, rung 5): a
+# main box and a small box on one recorded wire, keys made
+# at each run and enrolled into copies; then the small box
+# with a key nobody enrolled -> zig-out/wsl/sealed.txt
+wsl -d Ubuntu -- bash `
+  /mnt/d/GitHub/harobanda/experiment/os15_sealed.sh
+
+# the same scene probed: no peers, plain names, a plain
+# resolver, no carrier (m1 .. m4 to run some)
+#   -> zig-out/wsl/seal_probe.txt
+wsl -d Ubuntu -- bash `
+  /mnt/d/GitHub/harobanda/experiment/seal_probe.sh
+
+# a sealing key's public half, for enrolment
+zig-out\bin\harb.exe seal pub <keyfile>
+
 # what the kernel says, loud, of its cpus, its clocksource
 # and its timers -> zig-out/wsl/deadline_diag.txt; and what
 # its source says of a deadline task's domain, its period's

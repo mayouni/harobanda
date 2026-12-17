@@ -23,7 +23,7 @@ mkdir -p zig-out/wsl
 rm -f "$LOG"
 WANT="$*"
 MACHINES="qemu_hello qemu_egress qemu_confine qemu_budget qemu_identity qemu_own qemu_forward qemu_deadline qemu_cores qemu_tick qemu_seal qemu_ports qemu_worker fleet_temoin makeen_qemu makeen_box"
-SCENES="guarantees names fleet time mirror roll loss cloud links front"
+SCENES="guarantees names fleet time mirror roll loss sealed cloud links front"
 (
   # A GATE THAT IS NOT IN THE LIST REPORTS AS NOTHING (PX): the first run of this script was asked for three
   # names and ran two, because the third machine was pinned after the list was written and the script said
@@ -60,6 +60,7 @@ SCENES="guarantees names fleet time mirror roll loss cloud links front"
   if wanted mirror; then one mirror zig-out/wsl/mirror.txt bash experiment/os12_mirror.sh; else skip mirror "not named"; fi
   if wanted roll; then one roll zig-out/wsl/roll.txt bash experiment/os13_roll.sh; else skip roll "not named"; fi
   if wanted loss; then one loss zig-out/wsl/loss.txt bash experiment/os14_loss.sh; else skip loss "not named"; fi
+  if wanted sealed; then one sealed zig-out/wsl/sealed.txt bash experiment/os15_sealed.sh; else skip sealed "not named"; fi
   for s in cloud:os9_cloud.sh links:os8_links.sh front:os11_front.sh; do
     n=${s%%:*}; f=${s#*:}
     if ! wanted "$n"; then skip "$n" "not named"

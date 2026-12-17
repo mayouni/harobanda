@@ -1547,7 +1547,15 @@ fn runLinux(gpa: std.mem.Allocator, p: plan.Plan, opts: Options, out: *std.Io.Wr
             try out.flush();
             // a sealed link's plain wire goes into the carrier, its seal0 comes home (SEALED-1)
             if (n.sealed != null) {
-                _ = try carrierUp(gpa, m, n, &led);
+                // ... and a server of the link's names is a machine that serves, like any: the
+                // line it says at the end, and the waiting that keeps the server alive, are owed
+                // here too (found by the first two-box scene: the main box halted after its
+                // verdict, its names server with it, and the small box was answered by nobody)
+                if (try carrierUp(gpa, m, n, &led) and n.domain != null) {
+                    if (serving_buf.items.len > 0) try serving_buf.appendSlice(gpa, " and ");
+                    try serving_buf.appendSlice(gpa, n.domain.?);
+                    serving = serving_buf.items;
+                }
                 try led.echo();
                 continue;
             }

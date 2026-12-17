@@ -227,3 +227,16 @@ MIRROR_SERVER on a sealed link, and FORWARD or TIME_FROM on a machine that
 seals (R301-R306, 372/372). The netlink client moves an interface between
 namespaces (`moveLink`, `IFLA_NET_NS_FD`), and its Linux test moves `seal0`
 and finds it gone from the first namespace and whole in the second.
+
+*Amended 2026-12-17, rung 5.* **The scene is built and probed.** Two boxes
+on one recorded wire, keys made at each run and enrolled into copies of the
+files: the small box's own name answered with its sealed address by the
+main box through the seal, a name nobody declared answered "no such name"
+the same way, no route from a program to the main box's plain address; a
+box with a key nobody enrolled gets its lease and no answer; and the
+recording holds no DNS packet and neither name. Pinned at 85 lines
+(`machines/sealed.expected`), matched again with new keys, and probed with
+four mutants, each convicted on its line (`experiment/seal_probe.sh`). The
+scene found that a main box on a sealed link halted after its verdict --
+rung 4 had not recorded the service -- which is fixed. Rung 6, the Maqeen
+sample, is the other desk's to run against this.

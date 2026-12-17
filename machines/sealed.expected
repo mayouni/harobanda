@@ -1,0 +1,85 @@
+core: the main box, serving the link, sealing with the small box the fleet enrols:
+core: boot: harb init -- machine seal_core (hosted / x86_64 / qemu_pc) -- pid 1
+core: boot: console /dev/ttyS0
+core: boot: mount proc at /proc -- done
+core: boot: mount sysfs at /sys -- done
+core: boot: mount devtmpfs at /dev -- done
+core: boot: mount ext4 at /data -- done
+core: boot: grant network (effectful)
+core: boot: grant filesystem (effectful)
+core: boot: network lan -- eth0 up 192.168.10.1/24
+core: boot: carrier lan -- eth0 is out of every program's sight: the plain wire carries the seal and the floor's address service and nothing else
+core: boot: seal -- curve25519, custody a file at /data/seal.key -- already on this device, fingerprint KEY1
+core: boot: seal lan -- seal0 10.66.10.1/24, the kernel holds this device's sealing key, read back; 1 peer(s)
+core: boot: names lan -- site: this machine is 192.168.10.1/24, 1 declared peer, and no address for anyone else
+core: boot: names lan -- post.site is 192.168.10.20 for 52:54:00:12:34:61
+core: boot: judge -- the boot matches its expectation (/etc/expected, 14 lines)
+core: boot: every service has ended -- and this machine is still site: a server stops when the machine stops, not when the asking does
+post: the small box, which asks through the seal:
+post: boot: harb init -- machine seal_post (hosted / x86_64 / qemu_pc) -- pid 1
+post: boot: console /dev/ttyS0
+post: boot: mount proc at /proc -- done
+post: boot: mount sysfs at /sys -- done
+post: boot: mount devtmpfs at /dev -- done
+post: boot: mount ext4 at /data -- done
+post: boot: grant process (effectful)
+post: boot: grant network (effectful)
+post: boot: grant filesystem (effectful)
+post: boot: network lan -- eth0 up 192.168.10.20/24 (dhcp), dns [10.66.10.1], names on site (/etc/resolv.conf)
+post: boot: carrier lan -- eth0 is out of every program's sight: the plain wire carries the seal and nothing else
+post: boot: seal -- curve25519, custody a file at /data/seal.key -- already on this device, fingerprint KEY2
+post: boot: seal lan -- seal0 10.66.10.20/24, the kernel holds this device's sealing key, read back; 1 peer(s)
+post: boot: confine -- name has no sight of /data, marker has no sight of /data, plain has no sight of /data; what a world did not declare, the kernel does not give it
+post: boot: floor -- the machine is not a world's to change: none may mount or unmount, set the clock, load a module, rename the host, make or enter a namespace, trace another process, take a priority over the other worlds, or reboot the box
+post: boot: crypto -- the kernel answers a request for its crypto socket (AF_ALG) with EAFNOSUPPORT: it has none for a world to open, and the floor refuses one to every world besides
+post: boot: start name -- pid N -- /harb ask post.site
+post: ask post.site -- 10.66.10.20 (from 10.66.10.1)
+post: boot: name (pid N) exited 0
+post: boot: start marker -- pid N -- /harb ask sealedwitness.site
+post: ask sealedwitness.site -- no such name on this network (from 10.66.10.1)
+post: boot: marker (pid N) exited 0
+post: boot: start plain -- pid N -- /harb reach 192.168.10.1
+post: reach 192.168.10.1 -- no route: this machine knows no way there
+post: boot: plain (pid N) exited 0
+post: boot: judge -- the boot matches its expectation (/etc/expected, 22 lines)
+post: boot: every service has ended -- init has nothing left to keep alive
+post: boot: init halts the machine -- reboot(RESTART)
+post: reboot: Restarting system
+sealed wire: no DNS packet crossed it
+sealed wire: the sealed tunnel carried packets
+sealed wire: post.site is nowhere on it, neither as DNS writes it nor as text
+sealed wire: sealedwitness.site is nowhere on it, neither as DNS writes it nor as text
+stranger: the small box with a key nobody enrolled:
+stranger: boot: harb init -- machine seal_post (hosted / x86_64 / qemu_pc) -- pid 1
+stranger: boot: console /dev/ttyS0
+stranger: boot: mount proc at /proc -- done
+stranger: boot: mount sysfs at /sys -- done
+stranger: boot: mount devtmpfs at /dev -- done
+stranger: boot: mount ext4 at /data -- done
+stranger: boot: grant process (effectful)
+stranger: boot: grant network (effectful)
+stranger: boot: grant filesystem (effectful)
+stranger: boot: network lan -- eth0 up 192.168.10.20/24 (dhcp), dns [10.66.10.1], names on site (/etc/resolv.conf)
+stranger: boot: carrier lan -- eth0 is out of every program's sight: the plain wire carries the seal and nothing else
+stranger: boot: seal -- curve25519, custody a file at /data/seal.key -- already on this device, fingerprint KEY3
+stranger: boot: seal lan -- seal0 10.66.10.20/24, the kernel holds this device's sealing key, read back; 1 peer(s)
+stranger: boot: confine -- name has no sight of /data, marker has no sight of /data, plain has no sight of /data; what a world did not declare, the kernel does not give it
+stranger: boot: floor -- the machine is not a world's to change: none may mount or unmount, set the clock, load a module, rename the host, make or enter a namespace, trace another process, take a priority over the other worlds, or reboot the box
+stranger: boot: crypto -- the kernel answers a request for its crypto socket (AF_ALG) with EAFNOSUPPORT: it has none for a world to open, and the floor refuses one to every world besides
+stranger: boot: start name -- pid N -- /harb ask post.site
+stranger: ask post.site -- 10.66.10.1 did not answer
+stranger: boot: name (pid N) exited 0
+stranger: boot: start marker -- pid N -- /harb ask sealedwitness.site
+stranger: ask sealedwitness.site -- 10.66.10.1 did not answer
+stranger: boot: marker (pid N) exited 0
+stranger: boot: start plain -- pid N -- /harb reach 192.168.10.1
+stranger: reach 192.168.10.1 -- no route: this machine knows no way there
+stranger: boot: plain (pid N) exited 0
+stranger: boot: judge -- the boot matches its expectation (/etc/expected, 22 lines)
+stranger: boot: every service has ended -- init has nothing left to keep alive
+stranger: boot: init halts the machine -- reboot(RESTART)
+stranger: reboot: Restarting system
+stranger wire: no DNS packet crossed it
+stranger wire: the sealed tunnel carried packets
+stranger wire: post.site is nowhere on it, neither as DNS writes it nor as text
+stranger wire: sealedwitness.site is nowhere on it, neither as DNS writes it nor as text

@@ -1,0 +1,66 @@
+-- seal_post.machine -- a small box on a sealed link (SEALED-1, rung 5).
+--
+-- It asks the main box for its plain address, then speaks to it only
+-- through the seal. Three programs on it ask the kernel and the main box
+-- what a program on a sealed box can reach: this box's own name on the
+-- site, answered by the main box with its SEALED address; a name nobody declared, whose question is a
+-- marker the scene looks for on the recorded wire and must not find; and
+-- the main box's PLAIN address, to which a program here has no way.
+--
+-- The key in SEAL_WITH is a PLACEHOLDER (c0...): the scene writes the
+-- main box's public half of each run into a copy of this file.
+
+DEFINE MACHINE seal_post AS (
+  PROFILE hosted,
+  ARCH x86_64,
+  KERNEL linux,
+  CONSOLE "/dev/ttyS0",
+  SEAL "/data/seal.key"
+) RATIONALE "A small box of a sealed link: its address from the main box, and every word to it sealed"
+
+DEFINE CAPABILITY process AS (
+  GRANT yes
+) RATIONALE "The witnesses are processes"
+
+DEFINE CAPABILITY network AS (
+  GRANT yes
+) RATIONALE "The box has a wire, and a sealed link above it"
+
+DEFINE CAPABILITY filesystem AS (
+  GRANT yes
+) RATIONALE "The sealing key is a file, and the partition it lives on is declared"
+
+DEFINE MOUNT data AS (
+  AT "/data",
+  FS ext4,
+  DEVICE "/dev/vda",
+  OPTIONS [rw, noatime]
+) RATIONALE "Where the sealing key lives"
+
+DEFINE NETWORK lan AS (
+  INTERFACE "eth0",
+  ADDRESS dhcp,
+  SEALED "10.66.10.20/24",
+  SEAL_WITH "c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0",
+  SEAL_AT "192.168.10.1"
+) RATIONALE "The site's link: the plain address is the main box's to give, the sealed one ends as it does, and the main box is sealed with at its plain address"
+
+DEFINE SERVICE name AS (
+  RUN ["/harb", "ask", "post.site"],
+  RESTART never,
+  NEEDS [process, network]
+) RATIONALE "This box's own name on the site, asked of the main box through the seal and answered with its sealed address"
+
+DEFINE SERVICE marker AS (
+  RUN ["/harb", "ask", "sealedwitness.site"],
+  RESTART never,
+  AFTER [name],
+  NEEDS [process, network]
+) RATIONALE "A name nobody declared: the question crosses the wire sealed, and the scene finds no byte of it on the recording"
+
+DEFINE SERVICE plain AS (
+  RUN ["/harb", "reach", "192.168.10.1"],
+  RESTART never,
+  AFTER [marker],
+  NEEDS [process, network]
+) RATIONALE "The main box's plain address: the plain wire is in the carrier, so a program on this box has no way there"
