@@ -72,6 +72,19 @@ refused for the wrong reason before it was counted -- a sealing key that is
 no Ed25519 key, offered as a device KEY -- and enrols a valid one now.
 Lesson 3 quotes 128/128.
 
+*Amended 2026-12-17, rung 4 (the carrier).* The sealed link's plain wire
+in a network namespace of its own: PID 1 unshares and steps back, moves
+the plain interface there, brings it up there, makes `seal0` there and
+moves it home, keys it at home; the link's server takes its address port
+on the plain wire in the carrier and its name port on `seal0`, answering
+names with sealed addresses and naming its sealed address as the resolver
+(a names.zig test holds the three). The witness is two programs on
+`qemu_seal`: a way to 10.66.10.1 (sealed), none to 10.0.2.2 (the
+emulator's plain gateway, which `eth0`'s own route reached before this
+rung). R301-R306 refuse what the hidden wire cannot carry yet, each a
+seam; 372/372. Host tests, the cross build and the Linux suite (with the
+move of `seal0` between namespaces) green; `qemu_seal` pinned at 23 lines.
+
 # CENTRALBLOCK-1 — a code line too wide in Central's block is named as Central's, not counted here
 
 Central reinstalled its block in CLAUDE.md on 2026-12-16 (committed here as

@@ -206,3 +206,24 @@ names the server's own enrolled key and its address. FA22, FR94-FR106,
 128/128. A device that is not yet enrolled is not refused (FLT-1: a
 member with no key is reported, never guessed at); the server simply does
 not seal with it until its key is in the fleet and in the server's PEER.
+
+*Amended 2026-12-17, rung 4.* **The carrier is built.** PID 1 makes a
+network namespace by stepping into a new one and back, moves the sealed
+link's plain interface into it, brings it up there, makes `seal0` there --
+so the tunnel's own socket is born there and stays -- takes there the
+address port of a link it serves, moves `seal0` home, and then keys it
+(rung 2) and, on the link's server, takes the name port on `seal0`: names
+are answered with sealed addresses, a lease stays plain (a box asks for
+its address before it has a seal), and the resolver a lease names is the
+server's sealed address. One server process holds both ports, because a
+socket keeps the namespace it was made in. `qemu_seal` now runs two
+witnesses as programs on the box: one asks the kernel for a way to an
+address on the sealed link and has one; the other asks for the emulator's
+plain gateway and has none -- the plain wire is out of every program's
+sight. Pinned at 23 lines (a cache MISS for `CONFIG_NET_NS`, 508 s with
+the wait). What the hidden wire cannot carry yet is refused by the court,
+each a named seam: a GATEWAY, an EGRESS, a TIME_AUTHORITY or a
+MIRROR_SERVER on a sealed link, and FORWARD or TIME_FROM on a machine that
+seals (R301-R306, 372/372). The netlink client moves an interface between
+namespaces (`moveLink`, `IFLA_NET_NS_FD`), and its Linux test moves `seal0`
+and finds it gone from the first namespace and whole in the second.

@@ -100,6 +100,18 @@ fn bindUdp(iface: []const u8, port: u16, broadcast: bool) !i32 {
 /// Take the two ports. Called by PID 1 before it forks, so that "this
 /// machine could not become the server it declared itself" is said by
 /// the machine, in order, in the transcript that is judged.
+/// The two ports apart, for a sealed link (SEALED-1): the address port is taken on the plain wire,
+/// in the carrier, where a box that has no key yet asks; the name port on seal0, in the machine's own
+/// namespace, where the programs that ask names are. A socket keeps the namespace it was made in, so
+/// one server process holds both.
+pub fn openDhcp(iface: []const u8) !i32 {
+    return bindUdp(iface, 67, true);
+}
+
+pub fn openDns(iface: []const u8) !i32 {
+    return bindUdp(iface, 53, false);
+}
+
 pub fn open(iface: []const u8) !Server {
     const d = try bindUdp(iface, 67, true);
     errdefer _ = linux.close(d);
@@ -125,6 +137,19 @@ pub const Link = struct {
     /// device. Empty on a machine that does not forward, whose server speaks
     /// for its own link and is silent about every other.
     reach: []const Link = &.{},
+    /// On a SEALED link (SEALED-1): the sealed network and the host bits a box keeps from its plain
+    /// address. Leases stay plain -- a box asks for its address before it has a seal -- and every name
+    /// is answered with the sealed address, which ends as the plain one does; the resolver offered
+    /// is this machine's sealed address, the one a box's programs can reach.
+    sealed: ?Seal = null,
+
+    pub const Seal = struct { net: u32, host: u32 };
+
+    /// the address a name is answered with: the sealed twin of a plain address on a sealed link
+    fn named(self: Link, ip: u32) u32 {
+        const sd = self.sealed orelse return ip;
+        return sd.net | (ip & sd.host);
+    }
 
     fn byMac(self: Link, mac: [6]u8) ?machine.Peer {
         for (self.peers) |p| if (std.mem.eql(u8, &p.hardware, &mac)) return p;
@@ -136,10 +161,10 @@ pub const Link = struct {
     /// clause -- the box IS the network's address. Beyond this link, only
     /// the links this machine is the way to, and only by their full names.
     fn byName(self: Link, q: []const u8) ?u32 {
-        if (eqFold(q, self.domain)) return self.self_ip;
+        if (eqFold(q, self.domain)) return self.named(self.self_ip);
         for (self.peers) |p| {
-            if (eqFold(q, p.name)) return p.ip;
-            if (self.qualified(p, q)) return p.ip;
+            if (eqFold(q, p.name)) return self.named(p.ip);
+            if (self.qualified(p, q)) return self.named(p.ip);
         }
         for (self.reach) |o| if (o.byFullName(q)) |ip| return ip;
         return null;
@@ -248,7 +273,7 @@ fn reply(out: *[576]u8, req: []const u8, link: Link) ?usize {
     putIp(out, &j, OPT_SERVER_ID, link.self_ip);
     putIp(out, &j, OPT_MASK, link.mask);
     // the resolver is this machine: the names it serves are only here
-    putIp(out, &j, OPT_DNS, link.self_ip);
+    putIp(out, &j, OPT_DNS, link.named(link.self_ip));
     putOpt(out, &j, OPT_DOMAIN, link.domain);
     putOpt(out, &j, OPT_HOSTNAME, peer.name);
     // infinite: the address is this device's because it was DECLARED,
@@ -708,4 +733,43 @@ test "a box that forwards answers for the full names on the links it is the way 
     // a box that does not forward knows nothing of the far link, and says so
     try testing.expectEqual(Answer.no_such_name, try asked(testLink(), "commons.core.makeen"));
     try testing.expectEqual(Answer.no_such_name, try asked(testLink(), "core.makeen"));
+}
+
+fn optionOf(offer: []const u8, want: u8) ?u32 {
+    var i: usize = 240;
+    while (i + 1 < offer.len and offer[i] != OPT_END) {
+        const code = offer[i];
+        const len = offer[i + 1];
+        if (code == want and len >= 4) return std.mem.readInt(u32, offer[i + 2 ..][0..4], .big);
+        i += 2 + @as(usize, len);
+    }
+    return null;
+}
+
+test "on a sealed link a name is answered with its sealed address, the lease stays plain, and the resolver is the sealed one (SEALED-1)" {
+    var link = testLink();
+    // 10.66.10.0/24 is the sealed twin of 192.168.10.0/24
+    link.sealed = .{ .net = 0x0A420A00, .host = 0x000000FF };
+    try testing.expectEqual(Answer{ .address = 0x0A420A32 }, try asked(link, "imprimante"));
+    try testing.expectEqual(Answer{ .address = 0x0A420A32 }, try asked(link, "imprimante.makeen"));
+    try testing.expectEqual(Answer{ .address = 0x0A420A01 }, try asked(link, "makeen"));
+    try testing.expectEqual(Answer.no_such_name, try asked(link, "stranger"));
+
+    var req: [576]u8 = undefined;
+    @memset(&req, 0);
+    req[0] = 1;
+    req[1] = 1;
+    req[2] = 6;
+    @memcpy(req[28..34], &[_]u8{ 0xb8, 0x27, 0xeb, 0x11, 0x22, 0x33 });
+    @memcpy(req[236..240], &dhcp_magic);
+    req[240] = OPT_MSG_TYPE;
+    req[241] = 1;
+    req[242] = DISCOVER;
+    req[243] = OPT_END;
+    var out: [576]u8 = undefined;
+    const n = reply(&out, req[0..300], link) orelse return error.NoOffer;
+    // the address offered is the plain one: a box asks before it has a seal
+    try testing.expectEqual(@as(u32, 0xC0A80A32), std.mem.readInt(u32, out[16..20], .big));
+    // and the resolver it is told to ask is the server's sealed address
+    try testing.expectEqual(@as(?u32, 0x0A420A01), optionOf(out[0..n], OPT_DNS));
 }

@@ -47,6 +47,7 @@ const RTM_DELLINK: u16 = 17;
 const IFLA_IFNAME: u16 = 3;
 const IFLA_LINKINFO: u16 = 18;
 const IFLA_INFO_KIND: u16 = 1;
+const IFLA_NET_NS_FD: u16 = 28;
 
 const GENL_ID_CTRL: u16 = 0x10;
 const CTRL_CMD_GETFAMILY: u8 = 3;
@@ -226,6 +227,30 @@ pub fn newLink(m: *Msg, seq: u32, name: []const u8, kind: []const u8) Error![]co
     m.attrStr(IFLA_INFO_KIND, kind);
     m.end();
     return m.finish();
+}
+
+/// RTM_NEWLINK on an interface that exists: moves it into the network namespace `ns_fd`
+/// names (doc/SEALED.md section 3: the plain wire into the carrier, seal0 out of it)
+pub fn moveLink(m: *Msg, seq: u32, name: []const u8, ns_fd: i32) Error![]const u8 {
+    m.begin(RTM_NEWLINK, F_REQUEST | F_ACK, seq);
+    m.bytes(&([_]u8{0} ** 16));
+    m.attrStr(IFLA_IFNAME, name);
+    m.attrInt(u32, IFLA_NET_NS_FD, @bitCast(ns_fd));
+    return m.finish();
+}
+
+/// this process's network namespace, as a descriptor another act can name
+pub fn openNetns() ?i32 {
+    if (!is_linux) return null;
+    const rc = linux.open("/proc/self/ns/net", .{ .ACCMODE = .RDONLY, .CLOEXEC = true }, 0);
+    if (linux.E.init(rc) != .SUCCESS) return null;
+    return @intCast(rc);
+}
+
+/// enter the network namespace `fd` names; this process is single-threaded where it asks
+pub fn enterNetns(fd: i32) bool {
+    if (!is_linux) return false;
+    return linux.E.init(linux.syscall2(.setns, @as(usize, @bitCast(@as(isize, fd))), linux.CLONE.NEWNET)) == .SUCCESS;
 }
 
 pub fn delLink(m: *Msg, seq: u32, name: []const u8) Error![]const u8 {
@@ -432,6 +457,19 @@ pub fn familyOf(s: *Socket, name: []const u8) Error!u16 {
 
 const testing = std.testing;
 
+test "a move names the interface and the namespace's descriptor (SEALED-1, rung 4)" {
+    var m = Msg{};
+    const msg = try moveLink(&m, 9, "eth0", 7);
+    try testing.expectEqual(RTM_NEWLINK, std.mem.readInt(u16, msg[4..6], native));
+    // no CREATE: the interface exists, and is moved, not made
+    try testing.expectEqual(F_REQUEST | F_ACK, std.mem.readInt(u16, msg[6..8], native));
+    var it = Attrs{ .rest = msg[32..] };
+    try testing.expectEqualStrings("eth0\x00", (try it.next()).?.data);
+    const ns = (try it.next()).?;
+    try testing.expectEqual(IFLA_NET_NS_FD, ns.typ);
+    try testing.expectEqual(@as(u32, 7), std.mem.readInt(u32, ns.data[0..4], native));
+}
+
 test "a request is built as the kernel reads it: lengths, padding and nests (SEALED-1)" {
     var m = Msg{};
     const msg = try newLink(&m, 7, "seal0", "wireguard");
@@ -513,11 +551,32 @@ fn childSealsAndReadsBack() u8 {
     if (!std.mem.eql(u8, &want, &have)) return 23;
     if (d.port != 51821) return 24;
     if (d.peers != 1 or !std.mem.eql(u8, &d.peer_keys[0], &peer.public_key)) return 25;
-    route.request(delLink(&m, route.next(), "hbseal0") catch return 26, &got) catch return 27;
+    // moved into a second namespace: gone from the first, and there in the second
+    const first = openNetns() orelse return 30;
+    if (linux.E.init(linux.unshare(linux.CLONE.NEWNET)) != .SUCCESS) return 31;
+    const second = openNetns() orelse return 32;
+    if (!enterNetns(first)) return 33;
+    route.request(moveLink(&m, route.next(), "hbseal0", second) catch return 34, &got) catch return 35;
+    // the first namespace no longer holds it: removing it there is refused
+    if (route.request(delLink(&m, route.next(), "hbseal0") catch return 36, &got)) {
+        return 37;
+    } else |_| {}
+    if (!enterNetns(second)) return 38;
+    var route2 = Socket.open(linux.NETLINK.ROUTE) catch return 39;
+    defer route2.close();
+    var gen2 = Socket.open(linux.NETLINK.GENERIC) catch return 40;
+    defer gen2.close();
+    const family2 = familyOf(&gen2, WG_GENL_NAME) catch return 41;
+    gen2.request(getDevice(&m, family2, gen2.next(), "hbseal0") catch return 42, &got) catch return 43;
+    const body2 = got orelse return 44;
+    var d2 = Device{};
+    readDevice(body2[4..], &d2) catch return 45;
+    if (!std.mem.eql(u8, &(d2.public_key orelse return 46), &want)) return 47;
+    route2.request(delLink(&m, route2.next(), "hbseal0") catch return 26, &got) catch return 27;
     return 0;
 }
 
-test "a WireGuard interface is made, keyed and read back from the kernel, in a namespace of its own (SEALED-1)" {
+test "a WireGuard interface is made, keyed and read back from the kernel, in a namespace of its own, and moved to another (SEALED-1)" {
     if (!is_linux) return error.SkipZigTest;
     const pid = try std.posix.fork();
     if (pid == 0) linux.exit(childSealsAndReadsBack());

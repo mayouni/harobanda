@@ -7,9 +7,12 @@
 -- then asks the kernel what seal0 holds, and says the link is sealed only
 -- when the public key the kernel derived is the one it derived itself.
 --
--- It has no peers yet: who the other boxes are is the fleet's, a later
--- rung. What this boot shows is the key, its custody, and the kernel
--- holding it -- the floor of every sealed link after it.
+-- It has no peers: who the other boxes are is the fleet's, and a box
+-- alone shows the floor every sealed link stands on. Since rung 4 its
+-- plain wire is in the carrier, a namespace of its own: two programs on
+-- the box ask the kernel for a way, one to an address on the sealed
+-- link and one to the emulator's plain gateway, and only the first has
+-- one.
 
 DEFINE MACHINE qemu_seal AS (
   PROFILE hosted,
@@ -18,6 +21,10 @@ DEFINE MACHINE qemu_seal AS (
   CONSOLE "/dev/ttyS0",
   SEAL "/data/seal.key"
 ) RATIONALE "The smallest machine that seals: one sealing key, made once, kept where the power cannot take it, and held by the kernel"
+
+DEFINE CAPABILITY process AS (
+  GRANT yes
+) RATIONALE "The witnesses are processes"
 
 DEFINE CAPABILITY network AS (
   GRANT yes
@@ -39,3 +46,16 @@ DEFINE NETWORK lan AS (
   ADDRESS "10.0.2.15/24",
   SEALED "10.66.10.15/24"
 ) RATIONALE "The plain wire is the emulator's; the sealed addresses are the link's own, a network apart from it"
+
+DEFINE SERVICE sealed AS (
+  RUN ["/harb", "reach", "10.66.10.1"],
+  RESTART never,
+  NEEDS [process, network]
+) RATIONALE "An address on the sealed link: a program on this box knows a way there, through seal0"
+
+DEFINE SERVICE plain AS (
+  RUN ["/harb", "reach", "10.0.2.2"],
+  RESTART never,
+  AFTER [sealed],
+  NEEDS [process, network]
+) RATIONALE "The emulator's own gateway on the plain wire: the plain wire is in the carrier, so a program on this box knows no way there at all"

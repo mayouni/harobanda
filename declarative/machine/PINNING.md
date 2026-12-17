@@ -5,10 +5,18 @@
 `fixtures.json` sha256:
 
 ```
-5cf518603c36ff5213c1f254f2a3ba9b24d2b8bfafdfc7199bc5059e9c608f1f
+2abe1a737fc17f63b3f9d99156764f62e74c0a94bdea3917e68d51ea051b791f
 ```
 
-(Before the sealed link's peers, 2026-12-17 (SEALED-1, rung 3):
+(Before the carrier, 2026-12-17 (SEALED-1, rung 4):
+`5cf518603c36ff5213c1f254f2a3ba9b24d2b8bfafdfc7199bc5059e9c608f1f`,
+366/366; the widening added R301-R306 -- what a sealed link's plain
+wire cannot carry once it is in the carrier, out of every program's sight:
+a GATEWAY, an EGRESS, a TIME_AUTHORITY or a MIRROR_SERVER on the sealed
+link, FORWARD or TIME_FROM on a machine that seals; each a seam of
+`doc/SEALED.md`, refused so that no promise is made the machine cannot
+keep (NS-1). All six green on their first run.
+Before the sealed link's peers, 2026-12-17 (SEALED-1, rung 3):
 `778201a2552c74a482cfa66e30657f108a3cd0ddca483f2553981e0cea8b2d24`,
 353/353; the widening added A65, A66 and R290-R300 -- `SEAL` on a PEER
 (the server seals with each box it declares with a key, one key one
@@ -271,7 +279,7 @@ the digest it passed against; drift is then a diff, never a surprise.
 
 | host | runner | 2026-09-12 |
 |---|---|---|
-| Zig (`src/machine.zig` + `src/plan.zig`) | `zig build court` / `harb court` | **366/366** — 66 accepts with structural expectations, 300 rejects with expected refusal fragments (353/353 before the sealed link's peers, 343/343 before the sealed link, 341/341 before density, 339/339 before two cores, 317/317 before the worker, 262/262 before the mirror, 260/260 before RESIDENCY, and the row not kept in step with the seats between 213/213 and there: the pin above is the one judged, PIN-1; 213/213 after TIME, 173/173 before TIME; 132/132 before STATE; 120/120 before FORWARD; 39/40 on the first run of the v0.1 floor, 43/44 on the first run of the BOARD widening, then 51/51 NETWORK, 54/54 SLOTS, 58/58 READY, 64/64 USER, 67/67 the edge boards, 114/114 EGRESS; 116/120 on the first run of the CONSOLE widening, the four refusals accepted by the code as it stood) |
+| Zig (`src/machine.zig` + `src/plan.zig`) | `zig build court` / `harb court` | **372/372** — 66 accepts with structural expectations, 306 rejects with expected refusal fragments (366/366 before the carrier, 353/353 before the sealed link's peers, 343/343 before the sealed link, 341/341 before density, 339/339 before two cores, 317/317 before the worker, 262/262 before the mirror, 260/260 before RESIDENCY, and the row not kept in step with the seats between 213/213 and there: the pin above is the one judged, PIN-1; 213/213 after TIME, 173/173 before TIME; 132/132 before STATE; 120/120 before FORWARD; 39/40 on the first run of the v0.1 floor, 43/44 on the first run of the BOARD widening, then 51/51 NETWORK, 54/54 SLOTS, 58/58 READY, 64/64 USER, 67/67 the edge boards, 114/114 EGRESS; 116/120 on the first run of the CONSOLE widening, the four refusals accepted by the code as it stood) |
 
 The language's own declaration, `machine.stzu`, judged by stz's
 meta-court (`face/stz/Stzu.luau`, run by stz's `stzr`):

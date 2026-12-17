@@ -3129,6 +3129,42 @@
       "name": "the server of a link is on it",
       "source": "DEFINE MACHINE post AS (PROFILE hosted, ARCH x86_64, KERNEL linux, SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.20/24\", SEALED \"10.66.10.20/24\", SEAL_WITH \"1111111111111111111111111111111111111111111111111111111111111111\", SEAL_AT \"192.168.99.1\") RATIONALE \"x\"\n",
       "refusal": "the server of a link is on it"
+    },
+    {
+      "id": "R301",
+      "name": "a sealed link's plain wire is no program's way out: no GATEWAY",
+      "source": "DEFINE MACHINE m AS (PROFILE hosted, ARCH x86_64, KERNEL linux, IDENTITY \"/data/device.key\", SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", SEALED \"10.66.10.1/24\", GATEWAY \"192.168.10.254\") RATIONALE \"x\"\n",
+      "refusal": "is SEALED and declares a GATEWAY"
+    },
+    {
+      "id": "R302",
+      "name": "nor routes of its own: no EGRESS",
+      "source": "DEFINE MACHINE m AS (PROFILE hosted, ARCH x86_64, KERNEL linux, IDENTITY \"/data/device.key\", SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", SEALED \"10.66.10.1/24\", EGRESS none) RATIONALE \"x\"\n",
+      "refusal": "is SEALED and declares EGRESS"
+    },
+    {
+      "id": "R303",
+      "name": "the time is not answered over a plain wire the seal hides",
+      "source": "DEFINE MACHINE m AS (PROFILE hosted, ARCH x86_64, KERNEL linux, IDENTITY \"/data/device.key\", SEAL \"/data/seal.key\", CLOCK \"/dev/rtc0\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", SEALED \"10.66.10.1/24\", TIME_AUTHORITY 7000) RATIONALE \"x\"\n",
+      "refusal": "is SEALED and answers the time on it"
+    },
+    {
+      "id": "R304",
+      "name": "nor a copy given on it",
+      "source": "DEFINE MACHINE m AS (PROFILE hosted, ARCH x86_64, KERNEL linux, IDENTITY \"/data/device.key\", SEAL \"/data/seal.key\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", SEALED \"10.66.10.1/24\", MIRROR_SERVER 7100) RATIONALE \"x\"\n",
+      "refusal": "is SEALED and gives a copy on it"
+    },
+    {
+      "id": "R305",
+      "name": "a machine that seals is no way between links, yet",
+      "source": "DEFINE MACHINE m AS (PROFILE hosted, ARCH x86_64, KERNEL linux, IDENTITY \"/data/device.key\", SEAL \"/data/seal.key\", FORWARD yes) RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\nDEFINE NETWORK yard AS (INTERFACE \"eth1\", ADDRESS \"192.168.20.1/24\") RATIONALE \"x\"\n",
+      "refusal": "seals a link and is the way between its links"
+    },
+    {
+      "id": "R306",
+      "name": "a machine that seals does not ask the time over a plain wire its programs no longer see",
+      "source": "DEFINE MACHINE m AS (PROFILE hosted, ARCH x86_64, KERNEL linux, IDENTITY \"/data/device.key\", SEAL \"/data/seal.key\", JOURNAL \"/data/journal\", TIME_FROM \"192.168.10.9:7000\", TIME_KEY \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\") RATIONALE \"x\"\nDEFINE CAPABILITY network AS (GRANT yes) RATIONALE \"x\"\nDEFINE MOUNT data AS (AT \"/data\", FS ext4, DEVICE \"/dev/vdb\", OPTIONS [rw]) RATIONALE \"x\"\nDEFINE NETWORK lan AS (INTERFACE \"eth0\", ADDRESS \"192.168.10.1/24\", SEALED \"10.66.10.1/24\") RATIONALE \"x\"\n",
+      "refusal": "asks for the time over a plain wire"
     }
   ]
 }

@@ -4,11 +4,22 @@ boot: mount proc at /proc -- done
 boot: mount sysfs at /sys -- done
 boot: mount devtmpfs at /dev -- done
 boot: mount ext4 at /data -- done
+boot: grant process (effectful)
 boot: grant network (effectful)
 boot: grant filesystem (effectful)
 boot: network lan -- eth0 up 10.0.2.15/24
+boot: carrier lan -- eth0 is out of every program's sight: the plain wire carries the seal and nothing else
 boot: seal -- curve25519, custody a file at /data/seal.key -- created on this device, fingerprint KEY1
 boot: seal lan -- seal0 10.66.10.15/24, the kernel holds this device's sealing key, read back; 0 peer(s)
-boot: judge -- the boot matches its expectation (/etc/expected, 11 lines)
+boot: confine -- sealed has no sight of /data, plain has no sight of /data; what a world did not declare, the kernel does not give it
+boot: floor -- the machine is not a world's to change: none may mount or unmount, set the clock, load a module, rename the host, make or enter a namespace, trace another process, take a priority over the other worlds, or reboot the box
+boot: crypto -- the kernel answers a request for its crypto socket (AF_ALG) with EAFNOSUPPORT: it has none for a world to open, and the floor refuses one to every world besides
+boot: start sealed -- pid N -- /harb reach 10.66.10.1
+reach 10.66.10.1 -- a route exists: this machine knows a way there
+boot: sealed (pid N) exited 0
+boot: start plain -- pid N -- /harb reach 10.0.2.2
+reach 10.0.2.2 -- no route: this machine knows no way there
+boot: plain (pid N) exited 0
+boot: judge -- the boot matches its expectation (/etc/expected, 20 lines)
 boot: every service has ended -- init has nothing left to keep alive
 boot: init halts the machine -- reboot(RESTART)

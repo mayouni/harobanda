@@ -223,9 +223,20 @@ pub const fmt_sealed = "boot: seal {s} -- {s} {s}, the kernel holds this device'
 /// The two lines of a sealed link: the key (its fingerprint is the device's own
 /// randomness, so the line ends in the wildcard, as the identity's does) and seal0, every
 /// word of which the declaration says. Peers are a later rung, so 0.
+/// What PID 1 says once a sealed link's plain wire is in the carrier and seal0 is home:
+/// network, the plain interface. Worded ONCE (JDG-1).
+pub const fmt_carrier = "boot: carrier {s} -- {s} is out of every program's sight: the plain wire carries the seal{s} and nothing else\n";
+
+/// what else the plain wire carries: on the link's server, the address service a box asks before it
+/// has a seal; on any other box, nothing
+pub fn carrierAlso(n: *const machine.Network) []const u8 {
+    return if (n.domain != null) " and the floor's address service" else "";
+}
+
 pub fn sealLines(w: *std.Io.Writer, m: *const machine.Machine, n: *const machine.Network) !bool {
     const sd = n.sealed orelse return false;
     const path = m.seal orelse return false;
+    try w.print(fmt_carrier, .{ n.name, n.interface, carrierAlso(n) });
     try w.print("boot: seal -- curve25519, custody a file at {s} -- *\n", .{path});
     try w.print(fmt_sealed, .{ n.name, seal_iface, sd.text, sealPeers(m, n, &.{}) });
     return true;

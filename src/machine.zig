@@ -1662,6 +1662,13 @@ pub fn declare(arena: Allocator, src: []const u8, refusal: *Refusal) Error!Machi
                 const host: u32 = if (cidr.prefix >= 32) 0 else (~@as(u32, 0)) >> @intCast(cidr.prefix);
                 if (a.ip & host != cidr.ip & host) return ctx.refuse(c.line, "SEALED {s} and ADDRESS {s} end differently: a box's sealed address ends as its plain one does, so its peers can name it without a second address", .{ text, a.text });
             }
+            // the plain wire of a sealed link is in the carrier, out of every program's sight and out
+            // of the machine's own routes (doc/SEALED.md section 3): what reaches past it is not
+            // carried through the seal yet, and a promise the machine cannot keep is not made (NS-1)
+            if (gateway != null) return ctx.refuse(c.line, "{s} is SEALED and declares a GATEWAY: the plain wire is the seal's carrier and no program's way out; a way out through the seal is a seam of doc/SEALED.md, not a declaration this floor keeps", .{d.name});
+            if (egress != .unrestricted) return ctx.refuse(c.line, "{s} is SEALED and declares EGRESS: the routes of the plain wire are the carrier's and no program's; reach through the seal is a seam of doc/SEALED.md", .{d.name});
+            if (time_authority != null) return ctx.refuse(c.line, "{s} is SEALED and answers the time on it: the time is asked over the plain wire, which the seal takes out of the machine's sight; the time through the seal is a seam of doc/SEALED.md", .{d.name});
+            if (mirror_server != null) return ctx.refuse(c.line, "{s} is SEALED and gives a copy on it: the copy is asked over the plain wire, which the seal takes out of the machine's sight; the copy through the seal is a seam of doc/SEALED.md", .{d.name});
             sealed = .{ .text = text, .ip = cidr.ip, .prefix = cidr.prefix, .line = c.line };
         }
         var seal_with: ?[32]u8 = null;
@@ -2136,6 +2143,10 @@ pub fn declare(arena: Allocator, src: []const u8, refusal: *Refusal) Error!Machi
             first = n;
         };
         if (seal != null and first == null) return ctx.refuse(seal_line, "SEAL names a sealing key, and no NETWORK is SEALED: a key with nothing to seal is a promise nobody can see kept", .{});
+        if (first != null) {
+            if (forward) return ctx.refuse(forward_line, "this machine seals a link and is the way between its links: the sealed link's plain wire is in the carrier, out of the machine's routes, so it is a way to nothing; forwarding through the seal is a seam of doc/SEALED.md", .{});
+            if (time_from) |tf| return ctx.refuse(tf.line, "this machine seals a link and asks for the time over a plain wire its programs no longer see; the time through the seal is a seam of doc/SEALED.md", .{});
+        }
     }
     if (journal) |rec| {
         var kept = false;

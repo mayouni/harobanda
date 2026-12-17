@@ -372,17 +372,8 @@ fn sealUp(m: *const machine.Machine, n: *const machine.Network, out: *std.Io.Wri
     };
     try out.print("boot: seal -- curve25519, custody a file at {s} -- {s} on this device, fingerprint {s}\n", .{ path, if (created) "created" else "already", fingerprintOf(public) });
 
-    var route = netlink.Socket.open(std.os.linux.NETLINK.ROUTE) catch {
-        try out.print("boot: seal {s} -- no route netlink socket: the kernel has no netlink?\n", .{n.name});
-        return false;
-    };
-    defer route.close();
     var msg = netlink.Msg{};
     var got: ?[]const u8 = null;
-    route.request(try netlink.newLink(&msg, route.next(), expect.seal_iface, netlink.WG_GENL_NAME), &got) catch |e| {
-        try out.print("boot: seal {s} -- the kernel refused to make {s}: {s} (errno {d}); a kernel without WireGuard cannot seal\n", .{ n.name, expect.seal_iface, @errorName(e), -netlink.Socket.last_errno });
-        return false;
-    };
     var gen = netlink.Socket.open(std.os.linux.NETLINK.GENERIC) catch {
         try out.print("boot: seal {s} -- no generic netlink socket\n", .{n.name});
         return false;
@@ -445,6 +436,96 @@ fn sealUp(m: *const machine.Machine, n: *const machine.Network, out: *std.Io.Wri
     }
     if (!try netcfg.addressUp(expect.seal_iface, sd.ip, sd.prefix, out, "boot: ", n.name)) return false;
     try out.print(expect.fmt_sealed, .{ n.name, expect.seal_iface, sd.text, dev.peers });
+    return true;
+}
+
+/// The carrier (SEALED-1, doc/SEALED.md section 3): a sealed link's plain wire is taken out of the
+/// machine's own network namespace, where every program is, into one of its own. PID 1 steps into a
+/// new namespace and back to make it; moves the plain interface there; brings it up there (its
+/// address, or its lease, are the carrier's); makes `seal0` there, so the tunnel's own socket is
+/// born there and stays; takes the address port of a link it serves there; and moves `seal0` home.
+/// Then, at home, the key and the peers (`sealUp`) and the name port on `seal0`. Every program sees
+/// `lo` and `seal0` and no plain wire: there is no plain interface for a program to use.
+/// PID 1 is back in its own namespace on every path out of here, or it says it could not be.
+fn carrierUp(gpa: std.mem.Allocator, m: *const machine.Machine, n: *const machine.Network, led: *Ledger) !bool {
+    const out = led.w();
+    const L = std.os.linux;
+    const home = netlink.openNetns() orelse {
+        try out.print("boot: carrier {s} -- the machine's own namespace could not be named\n", .{n.name});
+        return false;
+    };
+    if (L.E.init(L.unshare(L.CLONE.NEWNET)) != .SUCCESS) {
+        try out.print("boot: carrier {s} -- no namespace could be made: a kernel without NET_NS cannot hide the plain wire\n", .{n.name});
+        return false;
+    }
+    const carrier = netlink.openNetns();
+    if (!netlink.enterNetns(home)) {
+        try out.print("boot: carrier {s} -- PID 1 could not come back to the machine's namespace\n", .{n.name});
+        return false;
+    }
+    const cfd = carrier orelse {
+        try out.print("boot: carrier {s} -- the carrier could not be named\n", .{n.name});
+        return false;
+    };
+    var msg = netlink.Msg{};
+    var got: ?[]const u8 = null;
+    {
+        var route = netlink.Socket.open(L.NETLINK.ROUTE) catch {
+            try out.print("boot: carrier {s} -- no route netlink socket\n", .{n.name});
+            return false;
+        };
+        defer route.close();
+        route.request(try netlink.moveLink(&msg, route.next(), n.interface, cfd), &got) catch |e| {
+            try out.print("boot: carrier {s} -- {s} could not be moved out of the machine's sight: {s} (errno {d})\n", .{ n.name, n.interface, @errorName(e), -netlink.Socket.last_errno });
+            return false;
+        };
+    }
+    // in the carrier
+    if (!netlink.enterNetns(cfd)) {
+        try out.print("boot: carrier {s} -- PID 1 could not enter the carrier\n", .{n.name});
+        return false;
+    }
+    try out.flush();
+    const up = try netcfg.bringUp(n, out, "boot: ");
+    var born = false;
+    var refused: ?[]const u8 = null;
+    var dhcp_fd: ?i32 = null;
+    if (up) {
+        if (netlink.Socket.open(L.NETLINK.ROUTE)) |sock| {
+            var route = sock;
+            defer route.close();
+            if (route.request(try netlink.newLink(&msg, route.next(), expect.seal_iface, netlink.WG_GENL_NAME), &got)) {
+                route.request(try netlink.moveLink(&msg, route.next(), expect.seal_iface, home), &got) catch |e| {
+                    refused = @errorName(e);
+                };
+                if (refused == null) born = true;
+            } else |e| refused = @errorName(e);
+        } else |_| refused = "no route netlink socket";
+        if (n.domain != null) dhcp_fd = names.openDhcp(n.interface) catch null;
+    }
+    if (!netlink.enterNetns(home)) {
+        try out.print("boot: carrier {s} -- PID 1 could not come back to the machine's namespace\n", .{n.name});
+        return false;
+    }
+    if (!up) return false;
+    try out.print(expect.fmt_carrier, .{ n.name, n.interface, expect.carrierAlso(n) });
+    if (!born) {
+        try out.print("boot: seal {s} -- the kernel would not make {s} in the carrier and give it to the machine: {s} (errno {d}); a kernel without WireGuard cannot seal\n", .{ n.name, expect.seal_iface, refused orelse "?", -netlink.Socket.last_errno });
+        return false;
+    }
+    if (!try sealUp(m, n, out)) return false;
+    // the link's names, on the sealed side, if this machine serves it
+    if (n.domain != null) {
+        const dfd = dhcp_fd orelse {
+            try out.print("boot: names {s} -- the address port could not be taken on {s} in the carrier\n", .{ n.name, n.interface });
+            return false;
+        };
+        const nfd = names.openDns(expect.seal_iface) catch |e| {
+            try out.print("boot: names {s} -- the name port could not be taken on {s}: {s}\n", .{ n.name, expect.seal_iface, @errorName(e) });
+            return false;
+        };
+        return serveNamesWith(gpa, m, n, led, .{ .dhcp_fd = dfd, .dns_fd = nfd }, false, &.{});
+    }
     return true;
 }
 
@@ -751,7 +832,18 @@ fn serveNames(gpa: std.mem.Allocator, m: *const machine.Machine, n: *const machi
         try led.say("boot: names {s} -- {s} could not be served: {s} (the ports a server needs are 67 and 53)\n", .{ n.name, n.interface, @errorName(e) });
         return false;
     };
+    return serveNamesWith(gpa, m, n, led, srv, forwarding, others);
+}
+
+/// The server of a link's names, on ports already taken: on a plain link both on its interface, on a
+/// sealed one the address port on the plain wire in the carrier and the name port on seal0 (SEALED-1),
+/// where names are answered with sealed addresses.
+fn serveNamesWith(gpa: std.mem.Allocator, m: *const machine.Machine, n: *const machine.Network, led: *Ledger, srv: names.Server, forwarding: bool, others: []const *const machine.Network) !bool {
     var link = (try linkOf(gpa, m, n)) orelse return false;
+    if (n.sealed) |sd| {
+        const host: u32 = if (sd.prefix >= 32) 0 else (~@as(u32, 0)) >> @intCast(sd.prefix);
+        link.sealed = .{ .net = sd.ip & ~host, .host = host };
+    }
     // A machine that is the way between its networks offers itself as the router to
     // those it serves, and answers for the full names on the other links it serves: the
     // front link's server knows what is behind it.
@@ -1453,9 +1545,13 @@ fn runLinux(gpa: std.mem.Allocator, p: plan.Plan, opts: Options, out: *std.Io.Wr
                 continue;
             }
             try out.flush();
+            // a sealed link's plain wire goes into the carrier, its seal0 comes home (SEALED-1)
+            if (n.sealed != null) {
+                _ = try carrierUp(gpa, m, n, &led);
+                try led.echo();
+                continue;
+            }
             const up = try netcfg.bringUp(n, led.w(), "boot: ");
-            // the sealed link, once its plain wire is up (SEALED-1): the key, seal0, read back
-            if (up and n.sealed != null) _ = try sealUp(m, n, led.w());
             // the machine becomes its link's own server of names, if it
             // declared itself one (NAM-1). The two ports are taken HERE,
             // by PID 1, so that "this machine could not become the server

@@ -367,6 +367,12 @@ pub fn fragment(arena: std.mem.Allocator, m: *const machine.Machine, t: Target, 
             }
             if (!c.process or !c.threads) needs_seccomp = true;
         }
+        // a machine that seals keeps its plain wire in a network namespace of its own, the
+        // carrier, out of every program's sight (SEALED-1, doc/SEALED.md section 3)
+        if (m.seal != null) {
+            needs_namespaces = true;
+            needs_netns = true;
+        }
         // NAMESPACES is a menu tinyconfig closes; NET_NS lives under
         // it AND under NET, which only a machine with a declared
         // network opens -- so each is asked for exactly where it can
